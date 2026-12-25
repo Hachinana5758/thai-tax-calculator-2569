@@ -47,6 +47,17 @@ const COLORS = {
   stripe: '#F8FAFC',
 };
 
+const MODERN_TABLE_LAYOUT = {
+  hLineWidth: (i: number, node: { table: { body: unknown[] } }) =>
+    i === 0 || i === 1 || i === node.table.body.length ? 0 : 0.6,
+  vLineWidth: () => 0,
+  hLineColor: () => COLORS.border,
+  paddingLeft: () => 8,
+  paddingRight: () => 8,
+  paddingTop: () => 5.5,
+  paddingBottom: () => 5.5,
+};
+
 function summaryRow(label: string, value: string, note = '', highlight = false): PdfTableCell[] {
   const fill = highlight ? COLORS.indigoSoft : undefined;
   return [
@@ -324,7 +335,7 @@ export function buildTaxPdfDefinition(
         widths: ['*', 95, 165],
         body: incomeRows,
       },
-      layout: 'lightHorizontalLines',
+      layout: MODERN_TABLE_LAYOUT,
       margin: [0, 0, 0, 12],
     },
 
@@ -336,7 +347,7 @@ export function buildTaxPdfDefinition(
         widths: ['*', 95, 165],
         body: deductionRows,
       },
-      layout: 'lightHorizontalLines',
+      layout: MODERN_TABLE_LAYOUT,
       margin: [0, 0, 0, 12],
     },
 
@@ -348,7 +359,7 @@ export function buildTaxPdfDefinition(
         widths: ['*', 60, 100, 100],
         body: bracketRows,
       },
-      layout: 'lightHorizontalLines',
+      layout: MODERN_TABLE_LAYOUT,
       margin: [0, 0, 0, 12],
     },
 
