@@ -1,0 +1,38 @@
+{
+  "name": "thai-tax-calculator-2569",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "เว็บแอปคำนวณภาษีเงินได้บุคคลธรรมดา ปีภาษี 2569 (ภ.ง.ด.91 / ภ.ง.ด.90)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-thai": "^5.3.1",
+    "@fontsource/noto-sans-thai": "^5.3.1",
+    "lucide-react": "^1.96.0",
+    "pdfmake": "^0.3.16",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/noto-sans-thai": "^0.4.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
