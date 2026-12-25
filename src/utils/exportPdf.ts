@@ -183,7 +183,7 @@ export function buildTaxPdfDefinition(
     // Header Banner
     {
       table: {
-        widths: ['*', 'auto'],
+        widths: ['*', 96],
         body: [
           [
             {
@@ -202,16 +202,16 @@ export function buildTaxPdfDefinition(
                 },
               ],
               fillColor: COLORS.indigo,
-              margin: [14, 12, 14, 12],
+              margin: [14, 12, 8, 12],
               border: [false, false, false, false],
             },
             {
               stack: [
-                { text: 'ปีภาษี', fontSize: 9, color: '#E0E7FF', alignment: 'right' },
-                { text: String(TAX_YEAR_BE), fontSize: 20, bold: true, color: '#FFFFFF', alignment: 'right' },
+                { text: 'ปีภาษี', fontSize: 9, color: '#E0E7FF', alignment: 'right', noWrap: true },
+                { text: String(TAX_YEAR_BE), fontSize: 20, bold: true, color: '#FFFFFF', alignment: 'right', noWrap: true },
               ],
               fillColor: COLORS.indigo,
-              margin: [14, 12, 14, 12],
+              margin: [4, 12, 16, 12],
               border: [false, false, false, false],
             },
           ],
