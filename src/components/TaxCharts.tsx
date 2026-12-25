@@ -81,12 +81,12 @@ export function TaxCharts({ result }: TaxChartsProps) {
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
       {/* Donut Chart: Income vs Tax */}
-      <section className="fintech-card p-5 sm:p-6" aria-labelledby="chart-donut-heading">
+      <section className="fintech-card min-w-0 overflow-hidden p-5 sm:p-6" aria-labelledby="chart-donut-heading">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-soft text-emerald-dark">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-soft text-emerald-dark">
             <PieChartIcon className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 id="chart-donut-heading" className="text-lg font-bold text-ink">
               สัดส่วนรายได้หลังหักภาษี
             </h3>
@@ -99,8 +99,8 @@ export function TaxCharts({ result }: TaxChartsProps) {
             กรอกรายได้เพื่อแสดงกราฟสัดส่วนรายได้
           </div>
         ) : (
-          <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row">
-            <div className="relative h-52 w-full sm:w-52 shrink-0">
+          <div className="mt-4 flex flex-col items-center gap-4">
+            <div className="relative h-44 w-44 shrink-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -109,8 +109,8 @@ export function TaxCharts({ result }: TaxChartsProps) {
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    innerRadius={62}
-                    outerRadius={88}
+                    innerRadius={54}
+                    outerRadius={78}
                     paddingAngle={3}
                     strokeWidth={0}
                   >
@@ -138,7 +138,7 @@ export function TaxCharts({ result }: TaxChartsProps) {
               </div>
             </div>
 
-            <div className="w-full space-y-2.5 text-sm">
+            <div className="w-full min-w-0 space-y-2 text-sm">
               {chartData.map((entry) => {
                 const pct =
                   result.totalGross > 0 ? entry.value / result.totalGross : 0;
@@ -147,14 +147,14 @@ export function TaxCharts({ result }: TaxChartsProps) {
                     key={entry.name}
                     className="flex items-center justify-between gap-3 rounded-xl bg-surface-muted/60 px-3.5 py-2.5"
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <span
-                        className="h-3.5 w-3.5 shrink-0 rounded-full"
+                        className="h-3 w-3 shrink-0 rounded-full"
                         style={{ backgroundColor: entry.color }}
                       />
-                      <span className="font-semibold text-ink">{entry.name}</span>
+                      <span className="truncate font-semibold text-ink">{entry.name}</span>
                     </div>
-                    <div className="text-right tabular-nums">
+                    <div className="shrink-0 text-right tabular-nums">
                       <p className="font-bold text-ink">{formatThb(entry.value)}</p>
                       <p className="text-xs text-ink-muted">{formatPercent(pct, 1)} ของรายได้</p>
                     </div>
@@ -163,8 +163,8 @@ export function TaxCharts({ result }: TaxChartsProps) {
               })}
 
               <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border-strong px-3.5 py-2 text-ink-secondary">
-                <span>รวมค่าใช้จ่าย + ลดหย่อน</span>
-                <span className="font-semibold tabular-nums">
+                <span className="truncate">รวมค่าใช้จ่าย + ลดหย่อน</span>
+                <span className="shrink-0 font-semibold tabular-nums">
                   {formatThb(result.totalExpense + result.deductions.totalDeductions)}
                 </span>
               </div>
