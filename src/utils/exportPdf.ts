@@ -146,7 +146,7 @@ export function buildTaxPdfDefinition(
       formatThb(d.lifeHealthTotal),
       d.annuityToLifeGap > 0
         ? `ดึงบำนาญมาเติม ${formatThb(d.annuityToLifeGap)}`
-        : 'สุขภาพ ≤ 25,000 / รวม ≤ 100,000',
+        : 'สุขภาพไม่เกิน 25,000 / รวมไม่เกิน 100,000',
     ),
     summaryRow('ประกันสุขภาพบิดามารดา', formatThb(d.parentHealth), 'สูงสุด 15,000 บาท'),
     summaryRow(
@@ -160,7 +160,7 @@ export function buildTaxPdfDefinition(
       `30% ไม่เกิน 300,000 (เพดานคุณ ${formatThb(d.thaiEsgNewCap)})`,
     ),
     summaryRow('Thai ESGX (สับเปลี่ยน LTF ปี 2568)', formatThb(d.thaiEsgxSwitchUsed), 'แยกวงเงินสูงสุด 50,000 บาท/ปี'),
-    summaryRow('โซลาร์รูฟท็อป (Solar Rooftop 2569)', formatThb(d.solar), 'On-Grid ≤ 10 kWp, e-Tax, ≤ 200,000'),
+    summaryRow('โซลาร์รูฟท็อป (Solar Rooftop 2569)', formatThb(d.solar), 'On-Grid ไม่เกิน 10 kWp, e-Tax, ไม่เกิน 200,000'),
     summaryRow('ดอกเบี้ยกู้ยืมเพื่อที่อยู่อาศัย', formatThb(d.homeInterest), 'สูงสุด 100,000 บาท'),
     summaryRow('บริจาคพรรคการเมือง', formatThb(d.politicalDonation), 'สูงสุด 10,000 บาท (ก่อนฐาน 10%)'),
     summaryRow(
@@ -425,7 +425,7 @@ export function buildTaxPdfDefinition(
     },
     content,
     footer: (currentPage: number, pageCount: number) => ({
-      text: `เครื่องคำนวณภาษีเงินได้บุคคลธรรมดา ปีภาษี ${TAX_YEAR_BE}  •  หน้า ${currentPage} / ${pageCount}`,
+      text: `เครื่องคำนวณภาษีเงินได้บุคคลธรรมดา ปีภาษี ${TAX_YEAR_BE}  |  หน้า ${currentPage} / ${pageCount}`,
       alignment: 'center',
       fontSize: 8.5,
       color: COLORS.slateLight,
