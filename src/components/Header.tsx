@@ -5,10 +5,9 @@ import {
   Lock,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
 } from 'lucide-react';
-import { TAX_PRESETS_2569, TAX_YEAR_BE } from '../constants/taxRules2569';
-import type { TaxFormType, TaxPreset } from '../types/tax';
+import { TAX_YEAR_BE } from '../constants/taxRules2569';
+import type { TaxFormType } from '../types/tax';
 
 export type AppTab = 'calc' | 'whatif' | 'export' | 'guide';
 
@@ -16,8 +15,6 @@ interface HeaderProps {
   activeTab: AppTab;
   onTabChange: (tab: AppTab) => void;
   formType: TaxFormType;
-  activePresetId: string | null;
-  onSelectPreset: (preset: TaxPreset) => void;
   onReset: () => void;
   confirmingReset: boolean;
   onCancelReset: () => void;
@@ -34,8 +31,6 @@ export function Header({
   activeTab,
   onTabChange,
   formType,
-  activePresetId,
-  onSelectPreset,
   onReset,
   confirmingReset,
   onCancelReset,
@@ -133,41 +128,8 @@ export function Header({
             </h1>
           </div>
 
-          {/* Right Controls: Presets + Reset */}
+          {/* Right Controls: Reset */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="hidden items-center gap-1 pr-1 text-sm font-medium text-ink-muted xl:inline-flex">
-                <Sparkles className="h-4 w-4 text-brand" />
-                ตัวอย่าง:
-              </span>
-              {TAX_PRESETS_2569.map((preset) => {
-                const isSelected = activePresetId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => onSelectPreset(preset)}
-                    title={preset.description}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
-                      isSelected
-                        ? 'border-brand bg-brand text-white shadow-sm'
-                        : 'border-border-subtle bg-white text-ink-secondary hover:border-brand-border hover:bg-brand-soft hover:text-brand'
-                    }`}
-                  >
-                    <span>{preset.name}</span>
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-xs tabular-nums ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-surface-muted text-ink-muted'
-                      }`}
-                    >
-                      {preset.badge}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
             {confirmingReset ? (
               <div className="flex items-center gap-2 rounded-lg border border-amber-border bg-amber-soft px-3 py-1.5">
                 <span className="text-sm font-medium text-amber-dark">ยืนยันล้าง?</span>

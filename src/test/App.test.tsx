@@ -71,17 +71,13 @@ describe('Thai Tax Calculator 2569 App (UI & Interactive Flows)', () => {
     expect(screen.getByTestId('method-comparison-card')).toBeInTheDocument();
   });
 
-  it('switches presets and updates inputs, form badge, and tax calculation', () => {
+  it('does not render removed preset buttons in header and shows reset button', () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: /รายได้สูง \+ ฟรีแลนซ์\/ธุรกิจ/i }));
-    expect(screen.getByTestId('header-form-badge')).toHaveTextContent('ภ.ง.ด.90');
-    const salaryInput = screen.getByLabelText(/เงินเดือนประจำ/i) as HTMLInputElement;
-    expect(salaryInput.value).toBe('120000');
-
-    fireEvent.click(screen.getByRole('button', { name: /พนักงานเริ่มต้น/i }));
-    expect(screen.getByTestId('header-form-badge')).toHaveTextContent('ภ.ง.ด.91');
-    expect((screen.getByLabelText(/เงินเดือนประจำ/i) as HTMLInputElement).value).toBe('30000');
+    expect(screen.queryByRole('button', { name: /พนักงานเริ่มต้น/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /มนุษย์เงินเดือนระดับกลาง/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /รายได้สูง \+ ฟรีแลนซ์\/ธุรกิจ/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ล้างข้อมูล/i })).toBeInTheDocument();
   });
 
   it('navigates across all 4 tabs cleanly', () => {

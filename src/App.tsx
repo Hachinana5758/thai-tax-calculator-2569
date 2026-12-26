@@ -4,11 +4,10 @@ import {
   DEFAULT_TAX_INPUT,
   STORAGE_KEY,
   STORAGE_VERSION,
-  TAX_PRESETS_2569,
   TAX_YEAR_BE,
 } from './constants/taxRules2569';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import type { TaxInput, TaxPreset } from './types/tax';
+import type { TaxInput } from './types/tax';
 import { formatThb } from './utils/format';
 import { calculateThaiTax2569 } from './utils/taxEngine';
 import { DeductionSection } from './components/DeductionSection';
@@ -28,16 +27,6 @@ interface ToastState {
   tone: 'success' | 'error' | 'info';
 }
 
-function findMatchingPresetId(input: TaxInput): string | null {
-  const currentJson = JSON.stringify(input);
-  for (const preset of TAX_PRESETS_2569) {
-    if (JSON.stringify(preset.input) === currentJson) {
-      return preset.id;
-    }
-  }
-  return null;
-}
-
 export default function App() {
   const [input, setInput, resetStoredInput] = useLocalStorage<TaxInput>(
     STORAGE_KEY,
@@ -50,7 +39,6 @@ export default function App() {
   const toastTimerRef = useRef<number | null>(null);
 
   const result = useMemo(() => calculateThaiTax2569(input), [input]);
-  const activePresetId = useMemo(() => findMatchingPresetId(input), [input]);
 
   const showToast = useCallback(
     (message: string, tone: 'success' | 'error' | 'info' = 'success') => {
@@ -73,12 +61,6 @@ export default function App() {
       }
     };
   }, []);
-
-  const handleSelectPreset = (preset: TaxPreset) => {
-    setConfirmingReset(false);
-    setInput(structuredClone(preset.input));
-    showToast(`โหลดตัวอย่าง "${preset.name}" เรียบร้อยแล้ว`, 'info');
-  };
 
   const handleReset = () => {
     if (!confirmingReset) {
@@ -108,8 +90,6 @@ export default function App() {
           setConfirmingReset(false);
         }}
         formType={result.formType}
-        activePresetId={activePresetId}
-        onSelectPreset={handleSelectPreset}
         onReset={handleReset}
         confirmingReset={confirmingReset}
         onCancelReset={() => setConfirmingReset(false)}
