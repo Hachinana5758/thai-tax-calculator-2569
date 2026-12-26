@@ -59,6 +59,7 @@ export function calculateThaiTax2569(input: TaxInput): TaxResult {
   let gross40_2 = 0;
   let otherNon40_1Gross = 0;
   let otherStreamsExpense = 0;
+  let remaining40_3StandardCap: number = TAX_CAPS_2569.expense40_3Max;
   const streamResults: StreamCalculationResult[] = [];
 
   for (const stream of input.incomeStreams ?? []) {
@@ -94,8 +95,10 @@ export function calculateThaiTax2569(input: TaxInput): TaxResult {
     } else {
       switch (stream.type) {
         case '40_3': {
-          expense = Math.min(TAX_CAPS_2569.expense40_3Max, amount * TAX_CAPS_2569.expense40_3Rate);
-          expenseNote = 'หักเหมา 50% ไม่เกิน 100,000 บาท';
+          const raw40_3 = amount * TAX_CAPS_2569.expense40_3Rate;
+          expense = Math.min(remaining40_3StandardCap, raw40_3);
+          remaining40_3StandardCap = Math.max(0, remaining40_3StandardCap - expense);
+          expenseNote = 'หักเหมา 50% รวมทุกแหล่ง 40(3) ไม่เกิน 100,000 บาท';
           break;
         }
         case '40_5': {
@@ -241,8 +244,16 @@ export function calculateThaiTax2569(input: TaxInput): TaxResult {
   const donationGeneralWeighted =
     safeNonNegative(d.donationGeneral) * TAX_CAPS_2569.donationGeneralMultiplier;
   const donationRawWeighted = donationEduWeighted + donationGeneralWeighted;
-  const donationCap = beforeDonationNet * TAX_CAPS_2569.donationNetIncomeRate;
-  const donationUsed = Math.min(donationCap, donationRawWeighted);
+  // Separate sequential caps per Thai Revenue Department ภ.ง.ด.90/91:
+  // 1) 2x donation (education/sport/public hospital) <= 10% of beforeDonationNet
+  // 2) 1x general donation <= 10% of remaining net income after 2x donation
+  const donationEduCap = beforeDonationNet * TAX_CAPS_2569.donationNetIncomeRate;
+  const donationEduUsed = Math.min(donationEduCap, donationEduWeighted);
+  const afterEduDonationNet = Math.max(0, beforeDonationNet - donationEduUsed);
+  const donationGeneralCap = afterEduDonationNet * TAX_CAPS_2569.donationNetIncomeRate;
+  const donationGeneralUsed = Math.min(donationGeneralCap, donationGeneralWeighted);
+  const donationCap = donationEduCap;
+  const donationUsed = donationEduUsed + donationGeneralUsed;
 
   const totalDeductions = allOtherDeductions + donationUsed;
 

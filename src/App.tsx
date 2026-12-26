@@ -156,7 +156,7 @@ export default function App() {
         {activeTab === 'guide' && <TaxGuide />}
       </main>
 
-      <footer className="no-print border-t border-border-subtle bg-white/80 py-5">
+      <footer className="no-print border-t border-border-subtle bg-white/80 py-5 pb-24 lg:pb-5">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 text-sm text-ink-muted sm:px-6 lg:px-8">
           <p>
             เครื่องมือคำนวณภาษีเงินได้บุคคลธรรมดา ปีภาษี {TAX_YEAR_BE} • ข้อมูลเก็บไว้เฉพาะในอุปกรณ์ของคุณเท่านั้น
@@ -164,6 +164,43 @@ export default function App() {
           <p>เพื่อการวางแผนเบื้องต้น กรุณาตรวจสอบกับกรมสรรพากร (rd.go.th) ก่อนยื่นแบบจริง</p>
         </div>
       </footer>
+
+      {/* Mobile Sticky Bottom Summary Bar */}
+      <div
+        data-testid="mobile-summary-bar"
+        className="no-print fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#071B24]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-white/75">
+              {result.balanceStatus === 'refund'
+                ? 'คาดว่าจะได้เงินคืน'
+                : result.balanceStatus === 'pay'
+                  ? 'ต้องชำระภาษีเพิ่ม'
+                  : 'ภาษีพอดีกับที่หักไว้'}
+            </p>
+            <p
+              className={`truncate text-xl font-extrabold tabular-nums leading-tight ${
+                result.balanceStatus === 'refund'
+                  ? 'text-[#4ADE80]'
+                  : result.balanceStatus === 'pay'
+                    ? 'text-[#FCD34D]'
+                    : 'text-white'
+              }`}
+            >
+              {result.balanceStatus === 'refund' ? '+' : ''}
+              {formatThb(Math.abs(result.balance))}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab(activeTab === 'export' ? 'calc' : 'export')}
+            className="shrink-0 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover"
+          >
+            {activeTab === 'export' ? 'กลับไปคำนวณ' : 'สรุป & ส่งออก'}
+          </button>
+        </div>
+      </div>
 
       {/* Print-only Vector Report */}
       <PrintReport input={input} result={result} />

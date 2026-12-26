@@ -338,4 +338,44 @@ describe('calculateThaiTax2569 — authoritative 2569 rules & edge cases', () =>
     expect(res.method1Tax).toBeCloseTo(0.05, 5);
     expect(getTaxSavingOpportunities(input, res)).toEqual([]);
   });
+
+  it('combines 40(3) standard expense cap across multiple 40(3) streams (max 100,000 THB)', () => {
+    const input = createEmptyTaxInput();
+    input.incomeStreams = [
+      { id: 'c1', type: '40_3', label: 'ลิขสิทธิ์หนังสือ', amount: 160_000, expenseMode: 'standard', actualExpense: 0 },
+      { id: 'c2', type: '40_3', label: 'ค่าลิขสิทธิ์เพลง', amount: 160_000, expenseMode: 'standard', actualExpense: 0 },
+    ];
+    const res = calculateThaiTax2569(input);
+    expect(res.streamResults[0].expense).toBe(80_000);
+    expect(res.streamResults[1].expense).toBe(20_000);
+    expect(res.totalExpense).toBe(100_000);
+  });
+
+  it('does not let 40(3) actual expense mode consume the standard 40(3) 100,000 cap', () => {
+    const input = createEmptyTaxInput();
+    input.incomeStreams = [
+      { id: 'a1', type: '40_3', label: 'ลิขสิทธิ์ตามจริง', amount: 200_000, expenseMode: 'actual', actualExpense: 120_000 },
+      { id: 's1', type: '40_3', label: 'ลิขสิทธิ์เหมา', amount: 200_000, expenseMode: 'standard', actualExpense: 0 },
+    ];
+    const res = calculateThaiTax2569(input);
+    expect(res.streamResults[0].expense).toBe(120_000);
+    expect(res.streamResults[1].expense).toBe(100_000);
+    expect(res.totalExpense).toBe(220_000);
+  });
+
+  it('applies sequential separate caps for 2x e-Donation and 1x general donation', () => {
+    const input = createEmptyTaxInput();
+    input.incomeMode = 'annual';
+    // 1,160,000 - 100,000 expense - 60,000 personal = 1,000,000 beforeDonationNet
+    input.annual40_1 = 1_160_000;
+    // 2x cap = 10% of 1,000,000 = 100,000 (donate 60,000 -> 120,000 raw, capped at 100,000)
+    // remaining = 900,000; general 1x cap = 10% of 900,000 = 90,000 (donate 100,000 -> capped at 90,000)
+    input.deductions.donationEdu = 60_000;
+    input.deductions.donationGeneral = 100_000;
+    const res = calculateThaiTax2569(input);
+    expect(res.deductions.beforeDonationNet).toBe(1_000_000);
+    expect(res.deductions.donationCap).toBe(100_000);
+    expect(res.deductions.donationUsed).toBe(190_000);
+    expect(res.netIncome).toBe(810_000);
+  });
 });
