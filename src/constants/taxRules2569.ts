@@ -105,8 +105,8 @@ export const RENTAL_EXPENSE_RATES: Record<RentalSubType, { rate: number; label: 
 };
 
 export const LIBERAL_EXPENSE_RATES: Record<LiberalSubType, { rate: number; label: string }> = {
-  medical: { rate: 0.6, label: 'การประกอบโรคศิลปะ / แพทย์ (60%)' },
-  other: { rate: 0.3, label: 'กฎหมาย / วิศวกรรม / สถาปัตย์ / บัญชี / ศิลปะ (30%)' },
+  medical: { rate: 0.6, label: 'การประกอบโรคศิลปะ / แพทย์ / ประณีตศิลปกรรม (60%)' },
+  other: { rate: 0.3, label: 'กฎหมาย / วิศวกรรม / สถาปัตย์ / บัญชี (30%)' },
 };
 
 export interface ExtraIncomeTypeMeta {

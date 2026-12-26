@@ -55,7 +55,7 @@ export function IncomeSection({ input, result, onChange }: IncomeSectionProps) {
       type: defaultType,
       label: meta.shortTitle,
       amount: 0,
-      expenseMode: 'standard',
+      expenseMode: defaultType === '40_8' ? 'actual' : 'standard',
       actualExpense: 0,
       rentalSubType: defaultType === '40_5' ? 'building' : undefined,
       liberalSubType: defaultType === '40_6' ? 'other' : undefined,
@@ -75,6 +75,7 @@ export function IncomeSection({ input, result, onChange }: IncomeSectionProps) {
         if (patch.type) {
           const meta = EXTRA_INCOME_TYPE_MAP[patch.type];
           if (!meta.supportsActual) next.expenseMode = 'standard';
+          if (patch.type === '40_8' && stream.type !== '40_8') next.expenseMode = 'actual';
           if (patch.type === '40_5' && !next.rentalSubType) next.rentalSubType = 'building';
           if (patch.type === '40_6' && !next.liberalSubType) next.liberalSubType = 'other';
         }
