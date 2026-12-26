@@ -210,7 +210,7 @@ export function TaxCharts({ result }: TaxChartsProps) {
                 width={52}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(79, 70, 229, 0.06)' }}
+                cursor={{ fill: 'rgba(4, 93, 66, 0.06)' }}
                 formatter={(value) => [formatThb(Number(value ?? 0)), 'ภาษีในช่วงนี้']}
                 labelFormatter={(_, payload) => {
                   const row = payload?.[0]?.payload as { label?: string } | undefined;
@@ -218,8 +218,8 @@ export function TaxCharts({ result }: TaxChartsProps) {
                 }}
                 contentStyle={{
                   borderRadius: '14px',
-                  border: '1px solid #E2E8F0',
-                  boxShadow: '0 8px 24px -8px rgba(15, 23, 42, 0.12)',
+                  border: '1px solid #E1E8E6',
+                  boxShadow: '0 8px 24px -8px rgba(7, 27, 36, 0.12)',
                   fontFamily: 'inherit',
                   fontSize: '14px',
                 }}
@@ -230,10 +230,10 @@ export function TaxCharts({ result }: TaxChartsProps) {
                     key={entry.name}
                     fill={
                       entry.isCurrent
-                        ? '#4F46E5'
+                        ? '#045D42'
                         : entry.hasTax
-                          ? '#0EA5E9'
-                          : '#E2E8F0'
+                          ? '#0D9488'
+                          : '#E1E8E6'
                     }
                   />
                 ))}

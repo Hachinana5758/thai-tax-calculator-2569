@@ -1,12 +1,8 @@
 import {
   AlertTriangle,
   ArrowRight,
-  CheckCircle2,
-  FileText,
   Info,
-  ShieldCheck,
   TrendingDown,
-  Wallet,
 } from 'lucide-react';
 import type { TaxResult } from '../types/tax';
 import { formatPercent, formatRate, formatThb } from '../utils/format';
@@ -22,98 +18,130 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
   const isPay = result.balanceStatus === 'pay';
   const isPnd90 = result.formType === 'ภ.ง.ด.90';
 
-  const balanceCardStyle = isRefund
-    ? 'border-emerald-border bg-emerald-soft text-emerald-dark'
-    : isPay
-      ? 'border-amber-border bg-amber-soft text-amber-dark'
-      : 'border-accent-border bg-accent-soft text-accent-hover';
-
-  const balanceTitle = isRefund
+  const heroTitle = isRefund
     ? 'คาดว่าจะได้เงินคืน'
     : isPay
       ? 'ต้องชำระภาษีเพิ่ม'
       : 'ภาษีพอดีกับที่หักไว้';
 
-  const balanceIcon = isRefund ? (
-    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-brand" />
-  ) : isPay ? (
-    <AlertTriangle className="h-5 w-5 shrink-0 text-amber-brand" />
-  ) : (
-    <ShieldCheck className="h-5 w-5 shrink-0 text-accent" />
-  );
+  const heroAmountColor = isRefund
+    ? 'text-[#4ADE80]'
+    : isPay
+      ? 'text-[#FCD34D]'
+      : 'text-white';
 
   return (
-    <aside className="space-y-4 lg:sticky lg:top-36" aria-label="สรุปผลคำนวณภาษีสด">
-      {/* Main Hero Card */}
+    <aside className="space-y-4 lg:sticky lg:top-40" aria-label="สรุปผลคำนวณภาษีสด">
       <div className="fintech-card overflow-hidden">
-        <div className="bg-gradient-to-br from-brand via-brand to-accent px-5 py-5 text-white sm:px-6">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-sm font-semibold backdrop-blur-sm">
-              <FileText className="h-4 w-4" />
-              แบบ {result.formType}
-            </span>
-            <span className="rounded-full bg-white/15 px-3 py-1 text-sm font-medium">
-              {result.method2Applies ? 'วิธีที่ 2 (0.5%)' : 'วิธีที่ 1 (ขั้นบันได)'}
-            </span>
-          </div>
+        {/* Deep Obsidian-Teal Hero Panel with Glowing Emerald Wave Mesh */}
+        <div className="hero-obsidian px-6 py-6 text-white">
+          <svg
+            className="pointer-events-none absolute -right-8 -top-6 h-56 w-64 opacity-50"
+            viewBox="0 0 260 220"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M120,-10 C220,30 245,110 150,220" stroke="#2DD4BF" strokeWidth="1" strokeOpacity="0.45" />
+            <path d="M135,-10 C230,38 250,118 162,225" stroke="#34D399" strokeWidth="1" strokeOpacity="0.4" />
+            <path d="M150,-10 C240,46 255,126 174,230" stroke="#4ADE80" strokeWidth="1" strokeOpacity="0.35" />
+            <path d="M165,-10 C248,54 258,134 186,232" stroke="#10B981" strokeWidth="1" strokeOpacity="0.3" />
+            <path d="M180,-10 C255,62 260,142 198,234" stroke="#14B8A6" strokeWidth="1" strokeOpacity="0.25" />
+            <path d="M105,0 C205,24 238,100 138,215" stroke="#34D399" strokeWidth="1.2" strokeOpacity="0.35" />
+            <path d="M90,12 C190,18 232,92 126,212" stroke="#2DD4BF" strokeWidth="0.9" strokeOpacity="0.25" />
+            <path d="M155,20 C220,90 210,160 110,220" stroke="#4ADE80" strokeWidth="0.8" strokeOpacity="0.3" />
+          </svg>
 
-          <div className="mt-4">
-            <p className="text-sm font-medium text-white/85">ภาษีที่ต้องชำระทั้งปี (ประเมิน)</p>
-            <p
-              data-testid="summary-tax-payable"
-              className="mt-1 text-4xl font-bold tracking-tight tabular-nums sm:text-[42px]"
-            >
-              {formatThb(result.taxPayable)}
-            </p>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-white/20 pt-3.5 text-sm">
-            <div>
-              <p className="text-white/75">อัตราภาษีเฉลี่ย</p>
-              <p className="text-lg font-bold tabular-nums">
-                {formatPercent(result.effectiveRate, 1)}
-              </p>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[15px] font-medium text-white/90">{heroTitle}</p>
+              <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white/90 backdrop-blur-sm">
+                แบบ {result.formType}
+              </span>
             </div>
-            <div>
-              <p className="text-white/75">ฐานภาษีสูงสุด (Marginal)</p>
-              <p className="text-lg font-bold tabular-nums">
-                {result.method2Applies ? '0.5% เหมา' : formatRate(result.marginalRate)}
-              </p>
+
+            <p
+              data-testid="summary-balance"
+              className={`mt-1.5 text-5xl font-extrabold tracking-tight tabular-nums leading-none ${heroAmountColor}`}
+            >
+              {isRefund ? '+' : ''}
+              {formatThb(Math.abs(result.balance))}
+            </p>
+
+            <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/15 pt-4 text-sm">
+              <div>
+                <p className="text-white/75">อัตราภาษีเฉลี่ย</p>
+                <p className="mt-0.5 text-2xl font-bold tabular-nums text-white">
+                  {formatPercent(result.effectiveRate, 1)}
+                </p>
+              </div>
+              <div className="border-l border-white/15 pl-4">
+                <p className="text-white/75">ฐานภาษีสูงสุด</p>
+                <p className="mt-0.5 text-2xl font-bold tabular-nums text-white">
+                  {result.method2Applies ? '0.5% เหมา' : formatRate(result.marginalRate)}
+                </p>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* WHT Balance Banner */}
-        <div className="p-5 sm:px-6">
-          <div className={`rounded-2xl border p-4 ${balanceCardStyle}`}>
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {balanceIcon}
-                <span className="text-[15px] font-semibold">{balanceTitle}</span>
-              </div>
-              <span
-                data-testid="summary-balance"
-                className="text-2xl font-bold tabular-nums"
+        {/* Crisp White Breakdown Body */}
+        <div className="p-6">
+          {/* Primary Tax & WHT Rows */}
+          <dl className="space-y-2.5 text-[15px]">
+            <div className="flex items-center justify-between">
+              <dt className="text-ink-secondary">ภาษีทั้งปี (ประเมิน)</dt>
+              <dd
+                data-testid="summary-tax-payable"
+                className="font-bold text-ink tabular-nums"
               >
-                {isRefund ? '+' : ''}
-                {formatThb(Math.abs(result.balance))}
-              </span>
+                {formatThb(result.taxPayable)}
+              </dd>
             </div>
-            <p className="mt-1.5 text-sm opacity-90 tabular-nums">
-              หัก ณ ที่จ่ายแล้ว (50 ทวิ) {formatThb(result.withholdingTax)}
-              {result.balanceStatus === 'even' && ' — ไม่ต้องจ่ายเพิ่มและไม่ได้รับคืน'}
-            </p>
-          </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-ink-secondary">หัก ณ ที่จ่ายแล้ว (50 ทวิ)</dt>
+              <dd className="font-semibold text-ink tabular-nums">
+                {formatThb(result.withholdingTax)}
+              </dd>
+            </div>
+          </dl>
+
+          {/* Income & Deduction Rows */}
+          <dl className="mt-4 space-y-2.5 border-t border-border-subtle pt-4 text-[15px]">
+            <div className="flex items-center justify-between">
+              <dt className="text-ink-secondary">รายได้ทั้งปี</dt>
+              <dd className="font-semibold text-ink tabular-nums">
+                {formatThb(result.totalGross)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-ink-secondary">ค่าใช้จ่าย</dt>
+              <dd className="font-semibold text-ink tabular-nums">
+                -{formatThb(result.totalExpense)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-ink-secondary">ค่าลดหย่อน</dt>
+              <dd className="font-semibold text-ink tabular-nums">
+                -{formatThb(result.deductions.totalDeductions)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between border-t border-border-subtle pt-3">
+              <dt className="text-base font-bold text-ink">เงินได้สุทธิ</dt>
+              <dd className="text-xl font-extrabold text-ink tabular-nums">
+                {formatThb(result.netIncome)}
+              </dd>
+            </div>
+          </dl>
 
           {/* Method 2 Alert Badge */}
           {result.method2Applies && (
             <div
               data-testid="method2-alert"
-              className="mt-3 flex items-start gap-2.5 rounded-2xl border border-accent-border bg-accent-soft p-3.5 text-sm text-ink"
+              className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-border bg-amber-soft p-3 text-sm text-ink"
             >
-              <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent-hover" />
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-brand" />
               <div>
-                <p className="font-bold text-accent-hover">
+                <p className="font-bold text-amber-dark">
                   ใช้วิธีที่ 2 (เหมา 0.5% รายได้นอกจาก 40(1))
                 </p>
                 <p className="mt-0.5 text-ink-secondary leading-relaxed">
@@ -127,9 +155,9 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
           {!result.method2Applies && result.method2Eligible && (
             <div
               data-testid="method2-eligible-info"
-              className="mt-3 flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface-muted p-3 text-sm text-ink-secondary"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-border-subtle bg-surface-muted p-3 text-sm text-ink-secondary"
             >
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-hover" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
               <p className="leading-relaxed">
                 ตรวจวิธีที่ 2 แล้ว: <strong className="text-ink">{result.method2Reason}</strong>{' '}
                 (0.5% = {formatThb(result.method2Raw)})
@@ -137,84 +165,44 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
             </div>
           )}
 
-          {/* Key Figures Breakdown */}
-          <dl className="mt-4 space-y-2.5 text-[15px]">
-            <div className="flex items-center justify-between">
-              <dt className="text-ink-secondary">รวมเงินได้ทั้งปี</dt>
-              <dd className="font-semibold text-ink tabular-nums">
-                {formatThb(result.totalGross)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-ink-secondary">หักค่าใช้จ่าย</dt>
-              <dd className="font-semibold text-ink-secondary tabular-nums">
-                -{formatThb(result.totalExpense)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-ink-secondary">หักค่าลดหย่อนรวม</dt>
-              <dd className="font-semibold text-emerald-dark tabular-nums">
-                -{formatThb(result.deductions.totalDeductions)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between border-t border-border-subtle pt-2.5">
-              <dt className="font-bold text-ink">เงินได้สุทธิ</dt>
-              <dd className="text-lg font-bold text-brand tabular-nums">
-                {formatThb(result.netIncome)}
-              </dd>
-            </div>
-          </dl>
-
-          {/* Take Home */}
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-surface-muted px-3.5 py-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-ink-secondary">
-              <Wallet className="h-4 w-4 text-brand" />
-              <span>เหลือสุทธิต่อเดือน (เฉลี่ย)</span>
-            </div>
-            <span className="text-lg font-bold text-ink tabular-nums">
-              {formatThb(result.monthlyNetAfterTax)}
-            </span>
-          </div>
-
           {/* Distance to Lower Bracket Tip */}
           {!result.method2Applies && result.amountToNextLowerBracket > 0 && result.marginalRate > 0 && (
-            <div className="mt-3 flex items-start gap-2 rounded-xl border border-brand-border bg-brand-soft px-3.5 py-2.5 text-sm text-ink">
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-brand-border bg-brand-soft px-3.5 py-2.5 text-sm text-ink">
               <TrendingDown className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
               <p className="leading-relaxed">
                 ลดหย่อนเพิ่มอีก{' '}
                 <strong className="font-bold text-brand tabular-nums">
                   {formatThb(result.amountToNextLowerBracket)}
                 </strong>{' '}
-                เพื่อขยับลงฐานภาษีที่ต่ำกว่า
+                เพื่อลงฐานภาษีที่ต่ำกว่า
               </p>
             </div>
           )}
 
-          {/* Quick Form Guidance */}
-          <p className="mt-3 text-sm text-ink-muted">
-            {isPnd90
-              ? 'มีรายได้นอกจากเงินเดือน 40(1) จึงแนะนำให้ยื่นแบบ ภ.ง.ด.90'
-              : 'มีรายได้เฉพาะเงินเดือน/โบนัส 40(1) จึงแนะนำให้ยื่นแบบ ภ.ง.ด.91'}
-          </p>
-
           {/* Action Buttons */}
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="mt-5 space-y-2.5">
             <button
               type="button"
               onClick={onGoToWhatIf}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-[15px] font-semibold text-white shadow-sm shadow-brand/20 transition hover:bg-brand-hover"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-[15px] font-semibold text-white shadow-sm transition hover:bg-brand-hover"
             >
-              <span>จำลองแผนลดหย่อนเพิ่ม</span>
+              <span>จำลองแผนลดหย่อน</span>
               <ArrowRight className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={onGoToExport}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-white px-4 py-2.5 text-[15px] font-semibold text-ink transition hover:border-brand-border hover:bg-brand-soft hover:text-brand"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-border bg-white px-4 py-3 text-[15px] font-semibold text-brand transition hover:bg-brand-soft"
             >
-              <span>ดูสรุป & ส่งออก PDF / CSV</span>
+              <span>สรุปและส่งออก</span>
             </button>
           </div>
+
+          <p className="mt-3 text-center text-xs text-ink-muted">
+            {isPnd90
+              ? 'มีรายได้นอกจาก 40(1) แนะนำยื่นแบบ ภ.ง.ด.90'
+              : 'มีเฉพาะเงินเดือน/โบนัส 40(1) แนะนำยื่นแบบ ภ.ง.ด.91'}
+          </p>
         </div>
       </div>
     </aside>

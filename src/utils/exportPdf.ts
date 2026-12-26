@@ -32,19 +32,19 @@ export interface TDocumentDefinitions {
 }
 
 const COLORS = {
-  indigo: '#4F46E5',
-  indigoSoft: '#EEF2FF',
-  cyan: '#0EA5E9',
-  cyanSoft: '#E0F2FE',
-  emerald: '#047857',
-  emeraldSoft: '#ECFDF5',
+  indigo: '#045D42',
+  indigoSoft: '#E8F5EF',
+  cyan: '#0D9488',
+  cyanSoft: '#E6F6F4',
+  emerald: '#045D42',
+  emeraldSoft: '#E6F6EF',
   amber: '#B45309',
   amberSoft: '#FFFBEB',
-  slate: '#0F172A',
-  slateMuted: '#475569',
-  slateLight: '#64748B',
-  border: '#E2E8F0',
-  stripe: '#F8FAFC',
+  slate: '#0B1B22',
+  slateMuted: '#43575C',
+  slateLight: '#64787D',
+  border: '#E1E8E6',
+  stripe: '#F4F8F7',
 };
 
 const MODERN_TABLE_LAYOUT = {

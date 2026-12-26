@@ -3,27 +3,27 @@
 @theme {
   --font-sans: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  /* 2026 Fintech Light Theme — Porcelain / Royal Indigo / Cobalt / Mint Emerald */
-  --color-canvas: #F8FAFC;
+  /* EVE Tax Inspired — Crisp Alabaster / Deep Forest Emerald / Obsidian Teal / Mint Neon */
+  --color-canvas: #F4F7F6;
   --color-surface: #FFFFFF;
-  --color-surface-muted: #F1F5F9;
-  --color-border-subtle: #E2E8F0;
-  --color-border-strong: #CBD5E1;
+  --color-surface-muted: #F1F5F4;
+  --color-border-subtle: #E1E8E6;
+  --color-border-strong: #CBD5D2;
 
-  --color-brand: #4F46E5;
-  --color-brand-hover: #4338CA;
-  --color-brand-soft: #EEF2FF;
-  --color-brand-border: #C7D2FE;
+  --color-brand: #045D42;
+  --color-brand-hover: #034733;
+  --color-brand-soft: #E8F5EF;
+  --color-brand-border: #B7E0CE;
 
-  --color-accent: #0EA5E9;
-  --color-accent-hover: #0284C7;
-  --color-accent-soft: #E0F2FE;
-  --color-accent-border: #BAE6FD;
+  --color-accent: #0D9488;
+  --color-accent-hover: #0F766E;
+  --color-accent-soft: #E6F6F4;
+  --color-accent-border: #B2E4DE;
 
   --color-emerald-brand: #10B981;
-  --color-emerald-dark: #047857;
-  --color-emerald-soft: #ECFDF5;
-  --color-emerald-border: #A7F3D0;
+  --color-emerald-dark: #045D42;
+  --color-emerald-soft: #E6F6EF;
+  --color-emerald-border: #A7E3C6;
 
   --color-amber-brand: #D97706;
   --color-amber-dark: #B45309;
@@ -34,9 +34,9 @@
   --color-danger-soft: #FFF1F2;
   --color-danger-border: #FECDD3;
 
-  --color-ink: #0F172A;
-  --color-ink-secondary: #475569;
-  --color-ink-muted: #64748B;
+  --color-ink: #0B1B22;
+  --color-ink-secondary: #43575C;
+  --color-ink-muted: #64787D;
 }
 
 @layer base {
@@ -54,11 +54,11 @@
     margin: 0;
     min-height: 100vh;
     font-size: 1rem;
-    line-height: 1.65;
+    line-height: 1.6;
     background-color: var(--color-canvas);
     background-image:
-      radial-gradient(at 0% 0%, rgba(238, 242, 255, 0.9) 0px, transparent 52%),
-      radial-gradient(at 100% 0%, rgba(224, 242, 254, 0.8) 0px, transparent 48%);
+      radial-gradient(at 0% 0%, rgba(230, 246, 239, 0.85) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(230, 244, 242, 0.7) 0px, transparent 48%);
     color: var(--color-ink);
   }
 
@@ -75,16 +75,22 @@
 .fintech-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: 1.25rem;
+  border-radius: 1.125rem;
   box-shadow:
-    0 1px 2px 0 rgba(15, 23, 42, 0.04),
-    0 8px 24px -12px rgba(79, 70, 229, 0.08);
+    0 1px 2px 0 rgba(7, 27, 36, 0.04),
+    0 10px 28px -16px rgba(4, 93, 66, 0.12);
 }
 
 .fintech-card-soft {
-  background-color: #F8FAFC;
+  background-color: #F4F8F7;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 1rem;
+  border-radius: 0.875rem;
+}
+
+.hero-obsidian {
+  background: linear-gradient(145deg, #061821 0%, #0A2530 58%, #0E343B 100%);
+  position: relative;
+  overflow: hidden;
 }
 
 /* Modern range slider for What-If Simulator */
@@ -94,7 +100,7 @@ input[type="range"].fintech-slider {
   width: 100%;
   height: 8px;
   border-radius: 9999px;
-  background: #E2E8F0;
+  background: #DCE6E3;
   outline: none;
 }
 
@@ -106,7 +112,7 @@ input[type="range"].fintech-slider::-webkit-slider-thumb {
   border-radius: 9999px;
   background: var(--color-brand);
   border: 3px solid #FFFFFF;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4);
+  box-shadow: 0 2px 8px rgba(4, 93, 66, 0.35);
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
@@ -122,7 +128,7 @@ input[type="range"].fintech-slider::-moz-range-thumb {
   border-radius: 9999px;
   background: var(--color-brand);
   border: 3px solid #FFFFFF;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4);
+  box-shadow: 0 2px 8px rgba(4, 93, 66, 0.35);
   cursor: pointer;
 }
 
@@ -141,7 +147,7 @@ input[type="range"].fintech-slider::-moz-range-thumb {
   body {
     background: #FFFFFF !important;
     background-image: none !important;
-    color: #0F172A !important;
+    color: #0B1B22 !important;
     font-size: 11pt !important;
     line-height: 1.5 !important;
   }
