@@ -1,4 +1,5 @@
 import {
+  createEmptyTaxInput,
   LIBERAL_EXPENSE_RATES,
   RENTAL_EXPENSE_RATES,
   TAX_BRACKETS_2569,
@@ -12,6 +13,9 @@ import type {
   SavingOpportunity,
   SimulationResult,
   SimulatorDeltas,
+  SpouseComparisonOption,
+  SpouseFilingMode,
+  SpouseJointComparison,
   StreamCalculationResult,
   TaxInput,
   TaxResult,
@@ -19,15 +23,233 @@ import type {
 import { clamp, safeNonNegative, safeNonNegativeInt } from './format';
 
 /**
+ * Safely normalize a TaxInput (including legacy localStorage payloads missing
+ * newly added optional 2569 fields) without mutating the caller's object.
+ */
+export function normalizeTaxInput(raw: Partial<TaxInput> | null | undefined): TaxInput {
+  const base = createEmptyTaxInput();
+  if (!raw || typeof raw !== 'object') {
+    return base;
+  }
+  const mode: SpouseFilingMode =
+    raw.spouseFilingMode === 'joint_all' || raw.spouseFilingMode === 'joint_non_40_1'
+      ? raw.spouseFilingMode
+      : 'separate';
+
+  const rawRate =
+    typeof raw.thaiDividendCorporateRate === 'number' && Number.isFinite(raw.thaiDividendCorporateRate)
+      ? raw.thaiDividendCorporateRate
+      : TAX_CAPS_2569.defaultDividendCorporateRate;
+
+  const rawMonths =
+    typeof raw.ssoMonthsWorked === 'number' && Number.isFinite(raw.ssoMonthsWorked)
+      ? raw.ssoMonthsWorked
+      : 12;
+
+  return {
+    ...base,
+    ...raw,
+    incomeMode: raw.incomeMode === 'annual' ? 'annual' : 'monthly',
+    incomeStreams: Array.isArray(raw.incomeStreams) ? raw.incomeStreams : [],
+    deductions: {
+      ...base.deductions,
+      ...(raw.deductions ?? {}),
+    },
+    pnd94TaxPaid: safeNonNegative(raw.pnd94TaxPaid),
+    thaiDividendGross: safeNonNegative(raw.thaiDividendGross),
+    thaiDividendCorporateRate: clamp(rawRate, 0, 0.5),
+    includeDividendInCalc: Boolean(raw.includeDividendInCalc),
+    foreignIncomeThb: safeNonNegative(raw.foreignIncomeThb),
+    foreignTaxPaidThb: safeNonNegative(raw.foreignTaxPaidThb),
+    spouseFilingMode: mode,
+    spouse40_1: safeNonNegative(raw.spouse40_1),
+    spouseOther: safeNonNegative(raw.spouseOther),
+    spouseWht: safeNonNegative(raw.spouseWht),
+    spouseDeductions: safeNonNegative(raw.spouseDeductions),
+    ssoMonthsWorked: clamp(Math.floor(rawMonths), 1, 12),
+    ltfSwitched2568: safeNonNegative(raw.ltfSwitched2568),
+  };
+}
+
+/**
+ * Suggested annual Social Security (Section 33) contribution for Tax Year 2569
+ * based on monthly salary and number of months worked (1-12).
+ * Max wage base 17,500 THB/month * 5% = 875 THB/month (max 10,500 THB/year).
+ */
+export function suggestSsoAnnualByMonths(
+  monthlySalary: number,
+  monthsWorked = 12,
+): number {
+  const safeMonthly = safeNonNegative(monthlySalary);
+  const safeMonths = clamp(
+    Math.floor(Number.isFinite(monthsWorked) ? monthsWorked : 12),
+    1,
+    12,
+  );
+  const monthlyWageBase = Math.min(TAX_CAPS_2569.ssoMaxWageMonthly, safeMonthly);
+  const monthlyContribution = Math.round(monthlyWageBase * TAX_CAPS_2569.ssoRate);
+  return Math.min(TAX_CAPS_2569.ssoMaxAnnual, monthlyContribution * safeMonths);
+}
+
+/**
  * Suggested annual Social Security (Section 33) contribution for Tax Year 2569.
  * Max wage base 17,500 THB/month * 5% * 12 = 10,500 THB/year.
  */
 export function suggestSsoAnnual(monthlySalary: number): number {
-  const safeMonthly = safeNonNegative(monthlySalary);
+  return suggestSsoAnnualByMonths(monthlySalary, 12);
+}
+
+/**
+ * Thai ESGX LTF switch annual deduction auto-calculator for years 2569–2572.
+ * Formula: min(50,000, max(0, ltfSwitched2568 - 300,000) / 4).
+ */
+export function calculateEsgxAnnualFromLtf(ltfSwitched2568: number): number {
+  const safeLtf = safeNonNegative(ltfSwitched2568);
   return Math.min(
-    TAX_CAPS_2569.ssoMaxAnnual,
-    Math.round(safeMonthly * TAX_CAPS_2569.ssoRate * 12),
+    TAX_CAPS_2569.thaiEsgxSwitchMax,
+    Math.max(0, safeLtf - TAX_CAPS_2569.thaiEsgxLtfFirstYearThreshold) /
+      TAX_CAPS_2569.thaiEsgxLtfSubsequentYears,
   );
+}
+
+function computeProgressiveTax(netIncome: number): number {
+  const safeNet = safeNonNegative(netIncome);
+  let total = 0;
+  for (const b of TAX_BRACKETS_2569) {
+    const upper = b.max ?? Infinity;
+    const taxableInBand = Math.max(0, Math.min(safeNet, upper) - b.min);
+    total += taxableInBand * b.rate;
+  }
+  return total;
+}
+
+function computeMethod2Tax(non40_1Gross: number): number {
+  const safeNon40_1 = safeNonNegative(non40_1Gross);
+  if (safeNon40_1 < TAX_CAPS_2569.method2MinNon40_1) return 0;
+  const raw = safeNon40_1 * TAX_CAPS_2569.method2Rate;
+  return raw > TAX_CAPS_2569.method2MinTaxThreshold ? raw : 0;
+}
+
+function computeSpouseJointComparison(params: {
+  activeMode: SpouseFilingMode;
+  taxpayerGross40_1: number;
+  taxpayerNon40_1Gross: number;
+  taxpayerTotalExpense: number;
+  taxpayerTotalDeductions: number;
+  taxpayerHasSpouseAllowance: boolean;
+  taxpayerTax: number;
+  spouse40_1: number;
+  spouseOther: number;
+  spouseDeductions: number;
+}): SpouseJointComparison {
+  const {
+    activeMode,
+    taxpayerGross40_1,
+    taxpayerNon40_1Gross,
+    taxpayerTotalExpense,
+    taxpayerTotalDeductions,
+    taxpayerHasSpouseAllowance,
+    taxpayerTax,
+    spouse40_1,
+    spouseOther,
+    spouseDeductions,
+  } = params;
+
+  const hasSpouseIncome = spouse40_1 > 0 || spouseOther > 0;
+  const spouse40_1Expense = Math.min(
+    TAX_CAPS_2569.expense40_1_2Max,
+    spouse40_1 * TAX_CAPS_2569.expense40_1_2Rate,
+  );
+  const taxpayerDedWithoutSpouseAllowance = Math.max(
+    0,
+    taxpayerTotalDeductions - (taxpayerHasSpouseAllowance ? TAX_CAPS_2569.spouse : 0),
+  );
+
+  // 1) Separate filing (แยกยื่นทั้งหมด)
+  const sepSpouseNet = Math.max(
+    0,
+    spouse40_1 + spouseOther - spouse40_1Expense - TAX_CAPS_2569.personal - spouseDeductions,
+  );
+  const sepSpouseTax = Math.max(
+    computeProgressiveTax(sepSpouseNet),
+    computeMethod2Tax(spouseOther),
+  );
+  const sepTotal = taxpayerTax + sepSpouseTax;
+
+  // 2) Joint all (รวมยื่นเงินได้ทุกประเภท ม.57 ฉ(3))
+  const jointAllNon40_1 = taxpayerNon40_1Gross + spouseOther;
+  const jointAllGross = taxpayerGross40_1 + spouse40_1 + jointAllNon40_1;
+  const jointAllExpense = taxpayerTotalExpense + spouse40_1Expense;
+  const jointAllDed =
+    taxpayerDedWithoutSpouseAllowance + TAX_CAPS_2569.personal + spouseDeductions;
+  const jointAllNet = Math.max(0, jointAllGross - jointAllExpense - jointAllDed);
+  const jointAllTax = Math.max(
+    computeProgressiveTax(jointAllNet),
+    computeMethod2Tax(jointAllNon40_1),
+  );
+
+  // 3) Joint non-40(1) (แยกยื่น 40(1) รวมยื่นเฉพาะเงินได้อื่น ม.57 ฉ(2))
+  const jnNon40_1 = taxpayerNon40_1Gross + spouseOther;
+  const jnTaxpayerGross = taxpayerGross40_1 + jnNon40_1;
+  const jnTaxpayerNet = Math.max(
+    0,
+    jnTaxpayerGross - taxpayerTotalExpense - taxpayerDedWithoutSpouseAllowance,
+  );
+  const jnTaxpayerTax = Math.max(
+    computeProgressiveTax(jnTaxpayerNet),
+    computeMethod2Tax(jnNon40_1),
+  );
+  const jnSpouseNet = Math.max(
+    0,
+    spouse40_1 - spouse40_1Expense - TAX_CAPS_2569.personal - spouseDeductions,
+  );
+  const jnSpouseTax = computeProgressiveTax(jnSpouseNet);
+  const jnTotal = jnTaxpayerTax + jnSpouseTax;
+
+  // Pick best mode (lowest total household tax; tie-break prefers 'separate')
+  let recommendedMode: SpouseFilingMode = 'separate';
+  let bestTotalTax = sepTotal;
+  if (jointAllTax < bestTotalTax - 0.005) {
+    recommendedMode = 'joint_all';
+    bestTotalTax = jointAllTax;
+  }
+  if (jnTotal < bestTotalTax - 0.005) {
+    recommendedMode = 'joint_non_40_1';
+    bestTotalTax = jnTotal;
+  }
+
+  const makeOpt = (
+    mode: SpouseFilingMode,
+    label: string,
+    totalTax: number,
+    tpTax: number,
+    spTax: number,
+  ): SpouseComparisonOption => ({
+    mode,
+    label,
+    totalTax,
+    taxpayerTax: tpTax,
+    spouseTax: spTax,
+    savingsVsSeparate: Math.max(0, sepTotal - totalTax),
+    recommended: mode === recommendedMode,
+  });
+
+  return {
+    activeMode,
+    hasSpouseIncome,
+    separate: makeOpt('separate', 'แยกยื่นทั้งหมด', sepTotal, taxpayerTax, sepSpouseTax),
+    jointAll: makeOpt('joint_all', 'รวมยื่นทั้งหมด (ม.57 ฉ(3))', jointAllTax, jointAllTax, 0),
+    jointNon40_1: makeOpt(
+      'joint_non_40_1',
+      'แยก 40(1) / รวมเงินได้อื่น (ม.57 ฉ(2))',
+      jnTotal,
+      jnTaxpayerTax,
+      jnSpouseTax,
+    ),
+    recommendedMode,
+    bestTotalTax,
+    maxSavingsVsSeparate: Math.max(0, sepTotal - bestTotalTax),
+  };
 }
 
 function makeCapItem(
@@ -47,9 +269,12 @@ function makeCapItem(
 
 /**
  * Pure deterministic Thai Personal Income Tax Engine for Tax Year 2569 (2026).
- * Zero DOM dependencies. Handles ภ.ง.ด.91 / ภ.ง.ด.90, Method 1 & Method 2 (0.5%).
+ * Zero DOM dependencies. Handles ภ.ง.ด.91 / ภ.ง.ด.90, Method 1 & Method 2 (0.5%),
+ * ภ.ง.ด.94 credit, Thai dividend §47 ทวิ credit, foreign income / DTA credit,
+ * and spouse joint filing comparison.
  */
-export function calculateThaiTax2569(input: TaxInput): TaxResult {
+export function calculateThaiTax2569(rawInput: TaxInput): TaxResult {
+  const input = normalizeTaxInput(rawInput);
   // Step A: Aggregate gross income
   const gross40_1 =
     input.incomeMode === 'monthly'
@@ -140,6 +365,31 @@ export function calculateThaiTax2569(input: TaxInput): TaxResult {
       expenseNote,
       includedInCombined40_1_2: false,
     });
+  }
+
+  // Thai Dividend Tax Credit (§47 ทวิ)
+  const includeDividendInCalc = Boolean(input.includeDividendInCalc);
+  const thaiDividendGross = safeNonNegative(input.thaiDividendGross);
+  const thaiDividendCorporateRate = clamp(
+    input.thaiDividendCorporateRate ?? TAX_CAPS_2569.defaultDividendCorporateRate,
+    0,
+    0.5,
+  );
+  const dividendTaxCreditPotential =
+    thaiDividendGross > 0
+      ? thaiDividendGross * (thaiDividendCorporateRate / (1 - thaiDividendCorporateRate))
+      : 0;
+  const dividendTaxCredit = includeDividendInCalc ? dividendTaxCreditPotential : 0;
+  const dividendGrossUp = includeDividendInCalc ? thaiDividendGross + dividendTaxCredit : 0;
+  if (dividendGrossUp > 0) {
+    otherNon40_1Gross += dividendGrossUp;
+  }
+
+  // Foreign-source income (non-40(1), subject to Method 2 check)
+  const foreignIncomeThb = safeNonNegative(input.foreignIncomeThb);
+  const foreignTaxPaidThb = safeNonNegative(input.foreignTaxPaidThb);
+  if (foreignIncomeThb > 0) {
+    otherNon40_1Gross += foreignIncomeThb;
   }
 
   const non40_1Gross = gross40_2 + otherNon40_1Gross;
@@ -360,16 +610,49 @@ export function calculateThaiTax2569(input: TaxInput): TaxResult {
       'ภาษีวิธีที่ 2 (0.5%) เกิน 5,000 บาท และสูงกว่าวิธีที่ 1 จึงต้องชำระตามวิธีที่ 2';
   }
 
-  const taxPayable = method2Applies ? method2Raw : method1Tax;
+  const taxBeforeCredits = method2Applies ? method2Raw : method1Tax;
+  const taxPayable = taxBeforeCredits;
   const effectiveRate = totalGross > 0 ? taxPayable / totalGross : 0;
 
-  // Step G: Withholding Tax & Balance
+  // Step G: Tax Credits (WHT, ภ.ง.ด.94, §47 ทวิ dividend credit, DTA foreign tax credit) & Balance
   const withholdingTax = safeNonNegative(input.withholdingTax);
-  const balance = taxPayable - withholdingTax;
+  const pnd94TaxPaid = safeNonNegative(input.pnd94TaxPaid);
+  const thaiTaxAttributableToForeignIncome =
+    totalGross > 0 && foreignIncomeThb > 0
+      ? taxBeforeCredits * (foreignIncomeThb / totalGross)
+      : 0;
+  const foreignTaxCredit = Math.min(foreignTaxPaidThb, thaiTaxAttributableToForeignIncome);
+
+  const totalTaxCredits =
+    withholdingTax + pnd94TaxPaid + dividendTaxCredit + foreignTaxCredit;
+  const balance = taxPayable - totalTaxCredits;
   const balanceStatus: BalanceStatus =
     Math.abs(balance) < 0.005 ? 'even' : balance < 0 ? 'refund' : 'pay';
-  const netIncomeAfterTax = totalGross - taxPayable;
+  const netTaxBurden = Math.max(0, taxPayable - dividendTaxCredit - foreignTaxCredit);
+  const netIncomeAfterTax = totalGross - netTaxBurden;
   const monthlyNetAfterTax = netIncomeAfterTax / 12;
+
+  // Step H: Spouse Filing Mode Comparison (when spouse has income or joint mode is selected)
+  const spouse40_1 = safeNonNegative(input.spouse40_1);
+  const spouseOther = safeNonNegative(input.spouseOther);
+  const spouseDeductions = safeNonNegative(input.spouseDeductions);
+  const spouseFilingMode: SpouseFilingMode = input.spouseFilingMode ?? 'separate';
+  const hasSpouseIncome = spouse40_1 > 0 || spouseOther > 0;
+  const jointComparison: SpouseJointComparison | null =
+    hasSpouseIncome || spouseFilingMode !== 'separate'
+      ? computeSpouseJointComparison({
+          activeMode: spouseFilingMode,
+          taxpayerGross40_1: gross40_1,
+          taxpayerNon40_1Gross: non40_1Gross,
+          taxpayerTotalExpense: totalExpense,
+          taxpayerTotalDeductions: totalDeductions,
+          taxpayerHasSpouseAllowance: d.hasSpouse,
+          taxpayerTax: taxBeforeCredits,
+          spouse40_1,
+          spouseOther,
+          spouseDeductions,
+        })
+      : null;
 
   // Live deduction cap progress bars for UI
   const capProgress: CapProgressItem[] = [
@@ -488,13 +771,27 @@ export function calculateThaiTax2569(input: TaxInput): TaxResult {
     method2ThresholdExceeded,
     method2Applies,
     method2Reason,
+    taxBeforeCredits,
     taxPayable,
     effectiveRate,
     withholdingTax,
+    pnd94TaxPaid,
+    includeDividendInCalc,
+    thaiDividendGross,
+    thaiDividendCorporateRate,
+    dividendGrossUp,
+    dividendTaxCredit,
+    dividendTaxCreditPotential,
+    foreignIncomeThb,
+    foreignTaxPaidThb,
+    thaiTaxAttributableToForeignIncome,
+    foreignTaxCredit,
+    totalTaxCredits,
     balance,
     balanceStatus,
     netIncomeAfterTax,
     monthlyNetAfterTax,
+    jointComparison,
     capProgress,
   };
 }

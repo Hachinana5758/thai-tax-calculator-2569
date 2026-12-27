@@ -49,4 +49,28 @@ describe('exportCsv — UTF-8 BOM, RFC-4180 escaping & formula injection guard',
     const csv = buildTaxCsv(maliciousInput, result);
     expect(csv).toContain(`"'=HYPERLINK(""https://evil.test"",""click"")"`);
   });
+
+  it('includes ภ.ง.ด.94, §47 ทวิ dividend credit, foreign income/credit, and spouse comparison when active', () => {
+    const input = createEmptyTaxInput();
+    input.incomeMode = 'annual';
+    input.annual40_1 = 900_000;
+    input.pnd94TaxPaid = 10_000;
+    input.thaiDividendGross = 80_000;
+    input.thaiDividendCorporateRate = 0.2;
+    input.includeDividendInCalc = true;
+    input.foreignIncomeThb = 150_000;
+    input.foreignTaxPaidThb = 20_000;
+    input.spouseFilingMode = 'joint_non_40_1';
+    input.spouse40_1 = 400_000;
+    const result = calculateThaiTax2569(input);
+    const csv = buildTaxCsv(input, result);
+
+    expect(csv).toContain('เงินปันผลหุ้นไทยรวมเครดิตภาษี (Gross-up)');
+    expect(csv).toContain('เงินได้ต่างประเทศที่นำเข้าไทยปี 2569');
+    expect(csv).toContain('ภาษีครึ่งปีที่ชำระแล้ว (ภ.ง.ด.94)');
+    expect(csv).toContain('เครดิตภาษีเงินปันผลไทย (มาตรา 47 ทวิ)');
+    expect(csv).toContain('เครดิตภาษีต่างประเทศ (ตาม DTA)');
+    expect(csv).toContain('รวมภาษีหัก ณ ที่จ่ายและเครดิตภาษีทั้งหมด');
+    expect(csv).toContain('เปรียบเทียบคู่สมรส');
+  });
 });

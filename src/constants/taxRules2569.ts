@@ -95,6 +95,13 @@ export const TAX_CAPS_2569 = {
   method2MinNon40_1: 120_000,
   method2Rate: 0.005,
   method2MinTaxThreshold: 5_000,
+
+  // Dividend §47 ทวิ default corporate tax rate
+  defaultDividendCorporateRate: 0.2,
+
+  // Thai ESGX LTF switch base threshold (2568 first-year allowance)
+  thaiEsgxLtfFirstYearThreshold: 300_000,
+  thaiEsgxLtfSubsequentYears: 4,
 } as const;
 
 export const RENTAL_EXPENSE_RATES: Record<RentalSubType, { rate: number; label: string }> = {
@@ -218,6 +225,19 @@ export function createEmptyTaxInput(): TaxInput {
       donationGeneral: 0,
     },
     withholdingTax: 0,
+    pnd94TaxPaid: 0,
+    thaiDividendGross: 0,
+    thaiDividendCorporateRate: TAX_CAPS_2569.defaultDividendCorporateRate,
+    includeDividendInCalc: false,
+    foreignIncomeThb: 0,
+    foreignTaxPaidThb: 0,
+    spouseFilingMode: 'separate',
+    spouse40_1: 0,
+    spouseOther: 0,
+    spouseWht: 0,
+    spouseDeductions: 0,
+    ssoMonthsWorked: 12,
+    ltfSwitched2568: 0,
   };
 }
 

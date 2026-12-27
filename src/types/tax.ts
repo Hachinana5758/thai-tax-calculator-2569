@@ -60,6 +60,8 @@ export interface DeductionInput {
   donationGeneral: number;
 }
 
+export type SpouseFilingMode = 'separate' | 'joint_all' | 'joint_non_40_1';
+
 export interface TaxInput {
   incomeMode: IncomeEntryMode;
   monthlySalary: number;
@@ -68,6 +70,29 @@ export interface TaxInput {
   incomeStreams: IncomeStream[];
   deductions: DeductionInput;
   withholdingTax: number;
+
+  // ภ.ง.ด.94 half-year tax paid credit
+  pnd94TaxPaid?: number;
+
+  // Thai Dividend Tax Credit (§47 ทวิ)
+  thaiDividendGross?: number;
+  thaiDividendCorporateRate?: number;
+  includeDividendInCalc?: boolean;
+
+  // Foreign-source income & DTA Foreign Tax Credit
+  foreignIncomeThb?: number;
+  foreignTaxPaidThb?: number;
+
+  // Spouse Filing Mode comparison
+  spouseFilingMode?: SpouseFilingMode;
+  spouse40_1?: number;
+  spouseOther?: number;
+  spouseWht?: number;
+  spouseDeductions?: number;
+
+  // Helper inputs
+  ssoMonthsWorked?: number;
+  ltfSwitched2568?: number;
 }
 
 export type TaxFormType = 'ภ.ง.ด.91' | 'ภ.ง.ด.90';
@@ -169,6 +194,27 @@ export interface CapProgressItem {
   note?: string;
 }
 
+export interface SpouseComparisonOption {
+  mode: SpouseFilingMode;
+  label: string;
+  totalTax: number;
+  taxpayerTax: number;
+  spouseTax: number;
+  savingsVsSeparate: number;
+  recommended: boolean;
+}
+
+export interface SpouseJointComparison {
+  activeMode: SpouseFilingMode;
+  hasSpouseIncome: boolean;
+  separate: SpouseComparisonOption;
+  jointAll: SpouseComparisonOption;
+  jointNon40_1: SpouseComparisonOption;
+  recommendedMode: SpouseFilingMode;
+  bestTotalTax: number;
+  maxSavingsVsSeparate: number;
+}
+
 export interface TaxResult {
   formType: TaxFormType;
 
@@ -205,14 +251,35 @@ export interface TaxResult {
   method2Applies: boolean;
   method2Reason: string;
 
-  // Final tax & WHT balance
+  // Final tax, credits & WHT balance
+  taxBeforeCredits: number;
   taxPayable: number;
   effectiveRate: number;
   withholdingTax: number;
-  balance: number; // taxPayable - withholdingTax (< 0 = refund, > 0 = pay, 0 = even)
+  pnd94TaxPaid: number;
+
+  // Thai Dividend Tax Credit (§47 ทวิ)
+  includeDividendInCalc: boolean;
+  thaiDividendGross: number;
+  thaiDividendCorporateRate: number;
+  dividendGrossUp: number;
+  dividendTaxCredit: number;
+  dividendTaxCreditPotential: number;
+
+  // Foreign-source income & DTA Foreign Tax Credit
+  foreignIncomeThb: number;
+  foreignTaxPaidThb: number;
+  thaiTaxAttributableToForeignIncome: number;
+  foreignTaxCredit: number;
+
+  totalTaxCredits: number;
+  balance: number; // taxPayable - totalTaxCredits (< 0 = refund, > 0 = pay, 0 = even)
   balanceStatus: BalanceStatus;
   netIncomeAfterTax: number;
   monthlyNetAfterTax: number;
+
+  // Spouse filing comparison (non-null when spouse has income or joint mode selected)
+  jointComparison: SpouseJointComparison | null;
 
   // UI progress bars
   capProgress: CapProgressItem[];

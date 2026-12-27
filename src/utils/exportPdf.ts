@@ -124,6 +124,27 @@ export function buildTaxPdfDefinition(
     );
   }
 
+  if (result.includeDividendInCalc && result.thaiDividendGross > 0) {
+    incomeRows.push(
+      summaryRow(
+        'เงินปันผลหุ้นไทยรวมเครดิต (มาตรา 47 ทวิ)',
+        formatThb(result.dividendGrossUp),
+        `ปันผล ${formatThb(result.thaiDividendGross)} + เครดิต ${formatThb(result.dividendTaxCredit)} | CIT ${formatRate(result.thaiDividendCorporateRate)}`,
+      ),
+    );
+  }
+  if (result.foreignIncomeThb > 0) {
+    incomeRows.push(
+      summaryRow(
+        'เงินได้ต่างประเทศที่นำเข้าไทยปี 2569',
+        formatThb(result.foreignIncomeThb),
+        result.foreignTaxPaidThb > 0
+          ? `ภาษีต่างประเทศที่ชำระไว้ ${formatThb(result.foreignTaxPaidThb)}`
+          : 'รวมคำนวณวิธีที่ 2',
+      ),
+    );
+  }
+
   incomeRows.push(summaryRow('รวมเงินได้พึงประเมินทั้งหมด', formatThb(result.totalGross), `แบบ ${result.formType}`, true));
   incomeRows.push(
     summaryRow(
@@ -279,7 +300,10 @@ export function buildTaxPdfDefinition(
                       color: balanceColor,
                     },
                     {
-                      text: `หัก ณ ที่จ่ายแล้ว ${formatThb(result.withholdingTax)}`,
+                      text:
+                        result.pnd94TaxPaid > 0 || result.dividendTaxCredit > 0 || result.foreignTaxCredit > 0
+                          ? `รวมหัก ณ ที่จ่ายและเครดิต ${formatThb(result.totalTaxCredits)}`
+                          : `หัก ณ ที่จ่ายแล้ว ${formatThb(result.withholdingTax)}`,
                       fontSize: 8.5,
                       color: COLORS.slateLight,
                     },
@@ -398,6 +422,98 @@ export function buildTaxPdfDefinition(
       },
       margin: [0, 0, 0, 10],
     },
+
+    // Conditional Tax Credits Section (ภ.ง.ด.94 / §47 ทวิ / DTA)
+    ...(result.pnd94TaxPaid > 0 || result.dividendTaxCredit > 0 || result.foreignTaxCredit > 0
+      ? [
+          { text: '4. ภาษีที่ชำระล่วงหน้าและเครดิตภาษี', style: 'sectionTitle' },
+          {
+            table: {
+              headerRows: 1,
+              widths: ['*', 95, 165],
+              body: [
+                [
+                  { text: 'รายการเครดิตภาษี', bold: true, color: '#FFFFFF', fillColor: COLORS.indigo },
+                  { text: 'จำนวนเงิน', bold: true, color: '#FFFFFF', fillColor: COLORS.indigo, alignment: 'right' },
+                  { text: 'หมายเหตุ', bold: true, color: '#FFFFFF', fillColor: COLORS.indigo },
+                ],
+                summaryRow('ภาษีหัก ณ ที่จ่าย (50 ทวิ)', formatThb(result.withholdingTax), ''),
+                ...(result.pnd94TaxPaid > 0
+                  ? [summaryRow('ภาษีครึ่งปีที่ชำระแล้ว (ภ.ง.ด.94)', formatThb(result.pnd94TaxPaid), 'หักออกจากภาษีที่ต้องชำระ')]
+                  : []),
+                ...(result.dividendTaxCredit > 0
+                  ? [
+                      summaryRow(
+                        'เครดิตภาษีเงินปันผลไทย (มาตรา 47 ทวิ)',
+                        formatThb(result.dividendTaxCredit),
+                        `อัตรา CIT ${formatRate(result.thaiDividendCorporateRate)}`,
+                      ),
+                    ]
+                  : []),
+                ...(result.foreignTaxCredit > 0
+                  ? [
+                      summaryRow(
+                        'เครดิตภาษีต่างประเทศ (ตาม DTA)',
+                        formatThb(result.foreignTaxCredit),
+                        `เพดานภาษีไทยส่วนนี้ไม่เกิน ${formatThb(result.thaiTaxAttributableToForeignIncome)}`,
+                      ),
+                    ]
+                  : []),
+                summaryRow('รวมภาษีหัก ณ ที่จ่ายและเครดิตทั้งหมด', formatThb(result.totalTaxCredits), '', true),
+              ] as PdfTableCell[][],
+            },
+            layout: MODERN_TABLE_LAYOUT,
+            margin: [0, 0, 0, 12],
+          },
+        ]
+      : []),
+
+    // Conditional Spouse Filing Mode Comparison
+    ...(result.jointComparison
+      ? [
+          {
+            text:
+              result.pnd94TaxPaid > 0 || result.dividendTaxCredit > 0 || result.foreignTaxCredit > 0
+                ? '5. เปรียบเทียบวิธียื่นแบบคู่สมรส'
+                : '4. เปรียบเทียบวิธียื่นแบบคู่สมรส',
+            style: 'sectionTitle',
+          },
+          {
+            table: {
+              headerRows: 1,
+              widths: ['*', 95, 165],
+              body: [
+                [
+                  { text: 'วิธียื่นแบบ', bold: true, color: '#FFFFFF', fillColor: COLORS.cyan },
+                  { text: 'ภาษีรวมทั้งคู่', bold: true, color: '#FFFFFF', fillColor: COLORS.cyan, alignment: 'right' },
+                  { text: 'เปรียบเทียบ / สถานะ', bold: true, color: '#FFFFFF', fillColor: COLORS.cyan },
+                ],
+                ...[
+                  result.jointComparison.separate,
+                  result.jointComparison.jointAll,
+                  result.jointComparison.jointNon40_1,
+                ].map((opt) => {
+                  const statusParts: string[] = [];
+                  if (opt.mode === result.jointComparison?.activeMode) statusParts.push('ที่เลือก');
+                  if (opt.recommended) statusParts.push('แนะนำ');
+                  if (opt.savingsVsSeparate > 0) {
+                    statusParts.push(`ประหยัด ${formatThb(opt.savingsVsSeparate)}`);
+                  } else if (opt.savingsVsSeparate < 0) {
+                    statusParts.push(`สูงกว่า ${formatThb(Math.abs(opt.savingsVsSeparate))}`);
+                  }
+                  const note =
+                    statusParts.length > 0
+                      ? statusParts.join(' | ')
+                      : `ผู้มีเงินได้ ${formatThb(opt.taxpayerTax)} + คู่สมรส ${formatThb(opt.spouseTax)}`;
+                  return summaryRow(opt.label, formatThb(opt.totalTax), note, opt.recommended);
+                }),
+              ] as PdfTableCell[][],
+            },
+            layout: MODERN_TABLE_LAYOUT,
+            margin: [0, 0, 0, 12],
+          },
+        ]
+      : []),
 
     {
       text: `หมายเหตุ: เอกสารนี้สร้างขึ้นเพื่อการวางแผนภาษีเบื้องต้นเท่านั้น กรุณาตรวจสอบข้อมูลและหลักฐานการลดหย่อนอีกครั้งก่อนยื่นแบบกับกรมสรรพากร (ยื่นกระดาษ: ${FILING_DEADLINES_2569.paperStart} – ${FILING_DEADLINES_2569.paperEnd} | e-Filing: ${FILING_DEADLINES_2569.eFilingStart} – ${FILING_DEADLINES_2569.eFilingEnd})`,

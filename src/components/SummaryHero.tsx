@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Info,
   TrendingDown,
+  Users,
 } from 'lucide-react';
 import type { TaxResult } from '../types/tax';
 import { formatPercent, formatRate, formatThb } from '../utils/format';
@@ -103,6 +104,39 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
                 {formatThb(result.withholdingTax)}
               </dd>
             </div>
+            {result.pnd94TaxPaid > 0 && (
+              <div className="flex items-center justify-between">
+                <dt className="text-ink-secondary">ภาษีครึ่งปี (ภ.ง.ด.94)</dt>
+                <dd
+                  data-testid="summary-pnd94-credit"
+                  className="font-semibold text-emerald-dark tabular-nums"
+                >
+                  -{formatThb(result.pnd94TaxPaid)}
+                </dd>
+              </div>
+            )}
+            {result.dividendTaxCredit > 0 && (
+              <div className="flex items-center justify-between">
+                <dt className="text-ink-secondary">เครดิตภาษีปันผล (§47 ทวิ)</dt>
+                <dd
+                  data-testid="summary-dividend-credit"
+                  className="font-semibold text-emerald-dark tabular-nums"
+                >
+                  -{formatThb(result.dividendTaxCredit)}
+                </dd>
+              </div>
+            )}
+            {result.foreignTaxCredit > 0 && (
+              <div className="flex items-center justify-between">
+                <dt className="text-ink-secondary">เครดิตภาษีต่างประเทศ (DTA)</dt>
+                <dd
+                  data-testid="summary-foreign-credit"
+                  className="font-semibold text-emerald-dark tabular-nums"
+                >
+                  -{formatThb(result.foreignTaxCredit)}
+                </dd>
+              </div>
+            )}
           </dl>
 
           {/* Income & Deduction Rows */}
@@ -178,6 +212,39 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
               </p>
             </div>
           )}
+
+          {/* Compact Spouse Joint vs Separate Recommendation */}
+          {result.jointComparison && (() => {
+            const jc = result.jointComparison;
+            const rec =
+              jc.recommendedMode === 'separate'
+                ? jc.separate
+                : jc.recommendedMode === 'joint_all'
+                  ? jc.jointAll
+                  : jc.jointNon40_1;
+            return (
+              <div
+                data-testid="summary-spouse-comparison"
+                className="mt-4 rounded-xl border border-border-subtle bg-surface-muted/70 p-3 text-sm"
+              >
+                <div className="flex items-center gap-2 font-bold text-ink">
+                  <Users className="h-4 w-4 shrink-0 text-brand" />
+                  <span>คำแนะนำคู่สมรส: {rec.label}</span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between text-xs text-ink-secondary">
+                  <span>ภาษีรวมแยกยื่น vs ดีที่สุด</span>
+                  <span className="font-semibold text-ink tabular-nums">
+                    {formatThb(jc.separate.totalTax)} → {formatThb(jc.bestTotalTax)}
+                  </span>
+                </div>
+                {jc.maxSavingsVsSeparate > 0 && (
+                  <p className="mt-1 text-xs font-semibold text-emerald-dark tabular-nums">
+                    ประหยัดกว่าแยกยื่น {formatThb(jc.maxSavingsVsSeparate)}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Action Buttons */}
           <div className="mt-5 space-y-2.5">

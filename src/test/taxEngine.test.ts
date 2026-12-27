@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyTaxInput, TAX_PRESETS_2569 } from '../constants/taxRules2569';
 import {
+  calculateEsgxAnnualFromLtf,
   calculateThaiTax2569,
   getTaxSavingOpportunities,
+  normalizeTaxInput,
   simulateAdditionalDeductions,
   suggestSsoAnnual,
+  suggestSsoAnnualByMonths,
 } from '../utils/taxEngine';
 
 describe('calculateThaiTax2569 — authoritative 2569 rules & edge cases', () => {
@@ -377,5 +380,145 @@ describe('calculateThaiTax2569 — authoritative 2569 rules & edge cases', () =>
     expect(res.deductions.donationCap).toBe(100_000);
     expect(res.deductions.donationUsed).toBe(190_000);
     expect(res.netIncome).toBe(810_000);
+  });
+});
+
+describe('2569 high-priority features (PND94, Dividend §47 ทวิ, Foreign DTA, Spouse, SSO months, ESGX LTF)', () => {
+  it('deducts ภ.ง.ด.94 half-year tax paid credit from final balance', () => {
+    const input = createEmptyTaxInput();
+    input.incomeMode = 'annual';
+    // gross = 660,000 - 100k exp - 60k personal = 500k net -> tax = 27,500
+    input.annual40_1 = 660_000;
+    input.withholdingTax = 20_000;
+    input.pnd94TaxPaid = 10_000;
+    const res = calculateThaiTax2569(input);
+    expect(res.taxPayable).toBe(27_500);
+    expect(res.pnd94TaxPaid).toBe(10_000);
+    expect(res.totalTaxCredits).toBe(30_000);
+    expect(res.balance).toBe(-2_500);
+    expect(res.balanceStatus).toBe('refund');
+  });
+
+  it('computes Thai dividend tax credit (§47 ทวิ) gross-up and credit when included', () => {
+    const excluded = createEmptyTaxInput();
+    excluded.incomeMode = 'annual';
+    excluded.annual40_1 = 660_000;
+    excluded.thaiDividendGross = 80_000;
+    excluded.thaiDividendCorporateRate = 0.2;
+    excluded.includeDividendInCalc = false;
+    const resEx = calculateThaiTax2569(excluded);
+    expect(resEx.formType).toBe('ภ.ง.ด.91');
+    expect(resEx.dividendTaxCredit).toBe(0);
+    expect(resEx.dividendTaxCreditPotential).toBeCloseTo(20_000, 5);
+    expect(resEx.dividendGrossUp).toBe(0);
+    expect(resEx.totalGross).toBe(660_000);
+
+    const included = { ...excluded, includeDividendInCalc: true };
+    const resIn = calculateThaiTax2569(included);
+    expect(resIn.formType).toBe('ภ.ง.ด.90');
+    expect(resIn.dividendTaxCredit).toBeCloseTo(20_000, 5);
+    expect(resIn.dividendGrossUp).toBeCloseTo(100_000, 5);
+    expect(resIn.totalGross).toBe(760_000);
+    expect(resIn.non40_1Gross).toBe(100_000);
+    // net = 760k - 100k - 60k = 600k -> tax = 27,500 + 100k*0.15 = 42,500
+    expect(resIn.taxBeforeCredits).toBe(42_500);
+    expect(resIn.totalTaxCredits).toBe(20_000);
+    expect(resIn.balance).toBe(22_500);
+    expect(resIn.balanceStatus).toBe('pay');
+  });
+
+  it('includes foreign-source income in Method 2 check and caps DTA foreign tax credit pro-rata', () => {
+    const input = createEmptyTaxInput();
+    input.incomeMode = 'annual';
+    input.annual40_1 = 500_000;
+    input.foreignIncomeThb = 500_000;
+    input.foreignTaxPaidThb = 100_000; // exceeds pro-rata Thai tax attributable
+
+    const res = calculateThaiTax2569(input);
+    expect(res.formType).toBe('ภ.ง.ด.90');
+    expect(res.totalGross).toBe(1_000_000);
+    expect(res.non40_1Gross).toBe(500_000);
+    expect(res.method2Eligible).toBe(true);
+    // net = 1,000,000 - 100,000 - 60,000 = 840,000
+    // tax = 0 + 7,500 + 20,000 + 37,500 + (90,000 * 0.20 = 18,000) = 83,000
+    expect(res.taxBeforeCredits).toBe(83_000);
+    // pro-rata share = 500k / 1M = 50% -> 41,500
+    expect(res.thaiTaxAttributableToForeignIncome).toBeCloseTo(41_500, 5);
+    expect(res.foreignTaxCredit).toBeCloseTo(41_500, 5);
+    expect(res.balance).toBeCloseTo(41_500, 5);
+
+    // When actual foreign tax paid is lower than pro-rata, claim actual paid
+    const lowerPaid = calculateThaiTax2569({ ...input, foreignTaxPaidThb: 12_000 });
+    expect(lowerPaid.foreignTaxCredit).toBe(12_000);
+    expect(lowerPaid.balance).toBe(71_000);
+  });
+
+  it('computes spouse joint filing comparison when spouse has income or joint mode is active', () => {
+    const solo = createEmptyTaxInput();
+    solo.annual40_1 = 600_000;
+    solo.incomeMode = 'annual';
+    expect(calculateThaiTax2569(solo).jointComparison).toBeNull();
+
+    const couple = createEmptyTaxInput();
+    couple.incomeMode = 'annual';
+    couple.annual40_1 = 1_000_000;
+    couple.spouse40_1 = 200_000;
+    couple.spouseOther = 0;
+    couple.spouseFilingMode = 'separate';
+    const res = calculateThaiTax2569(couple);
+    expect(res.jointComparison).not.toBeNull();
+    expect(res.jointComparison!.hasSpouseIncome).toBe(true);
+    expect(res.jointComparison!.separate.totalTax).toBeGreaterThan(0);
+    expect(res.jointComparison!.jointAll.totalTax).toBeGreaterThan(0);
+    expect(res.jointComparison!.jointNon40_1.totalTax).toBeGreaterThan(0);
+    // Separate is optimal or lower than jointAll when both spouses earn 40(1)
+    expect(res.jointComparison!.bestTotalTax).toBeLessThanOrEqual(
+      res.jointComparison!.separate.totalTax,
+    );
+    expect(res.jointComparison!.recommendedMode).toBeDefined();
+  });
+
+  it('calculates SSO contribution by months worked with 17,500 THB monthly wage cap', () => {
+    expect(suggestSsoAnnualByMonths(17_500, 12)).toBe(10_500);
+    expect(suggestSsoAnnualByMonths(30_000, 6)).toBe(5_250);
+    expect(suggestSsoAnnualByMonths(15_000, 4)).toBe(3_000);
+    expect(suggestSsoAnnualByMonths(20_000, 15)).toBe(10_500); // clamped to 12 months
+    expect(suggestSsoAnnualByMonths(20_000, 0)).toBe(875); // clamped to 1 month
+    expect(suggestSsoAnnualByMonths(-10_000, 6)).toBe(0);
+  });
+
+  it('calculates annual Thai ESGX deduction from 2568 LTF switch amount', () => {
+    expect(calculateEsgxAnnualFromLtf(0)).toBe(0);
+    expect(calculateEsgxAnnualFromLtf(300_000)).toBe(0);
+    expect(calculateEsgxAnnualFromLtf(400_000)).toBe(25_000);
+    expect(calculateEsgxAnnualFromLtf(500_000)).toBe(50_000);
+    expect(calculateEsgxAnnualFromLtf(1_200_000)).toBe(50_000);
+    expect(calculateEsgxAnnualFromLtf(-50_000)).toBe(0);
+  });
+
+  it('normalizes legacy TaxInput payloads missing new optional fields safely', () => {
+    const legacy = {
+      incomeMode: 'annual' as const,
+      monthlySalary: 0,
+      bonus: 0,
+      annual40_1: 500_000,
+      incomeStreams: [],
+      deductions: createEmptyTaxInput().deductions,
+      withholdingTax: 10_000,
+    };
+    const normalized = normalizeTaxInput(legacy);
+    expect(normalized.pnd94TaxPaid).toBe(0);
+    expect(normalized.thaiDividendCorporateRate).toBe(0.2);
+    expect(normalized.includeDividendInCalc).toBe(false);
+    expect(normalized.spouseFilingMode).toBe('separate');
+    expect(normalized.ssoMonthsWorked).toBe(12);
+    expect(normalized.ltfSwitched2568).toBe(0);
+
+    const res = calculateThaiTax2569(legacy);
+    expect(res.totalGross).toBe(500_000);
+    expect(res.pnd94TaxPaid).toBe(0);
+    expect(res.dividendTaxCredit).toBe(0);
+    expect(res.foreignTaxCredit).toBe(0);
+    expect(res.jointComparison).toBeNull();
   });
 });

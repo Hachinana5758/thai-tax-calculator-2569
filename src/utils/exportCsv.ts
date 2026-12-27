@@ -59,6 +59,24 @@ export function buildTaxCsv(input: TaxInput, result: TaxResult): string {
         : `${stream.expenseNote} (ค่าใช้จ่าย ${Math.round(stream.expense).toLocaleString('th-TH')} บาท)`,
     ]);
   }
+  if (result.includeDividendInCalc && result.thaiDividendGross > 0) {
+    rows.push([
+      'รายได้ปันผลไทย (§47 ทวิ)',
+      'เงินปันผลหุ้นไทยรวมเครดิตภาษี (Gross-up)',
+      result.dividendGrossUp,
+      `ปันผลรับ ${Math.round(result.thaiDividendGross).toLocaleString('th-TH')} บาท + เครดิต ${Math.round(result.dividendTaxCredit).toLocaleString('th-TH')} บาท (CIT ${formatRate(result.thaiDividendCorporateRate)})`,
+    ]);
+  }
+  if (result.foreignIncomeThb > 0) {
+    rows.push([
+      'รายได้ต่างประเทศ',
+      'เงินได้ต่างประเทศที่นำเข้าไทยปี 2569',
+      result.foreignIncomeThb,
+      result.foreignTaxPaidThb > 0
+        ? `ภาษีต่างประเทศที่ชำระไว้ ${Math.round(result.foreignTaxPaidThb).toLocaleString('th-TH')} บาท`
+        : 'รวมคำนวณวิธีที่ 2',
+    ]);
+  }
   rows.push(['รายได้', 'รวมเงินได้พึงประเมินทั้งหมด', result.totalGross, '']);
 
   // Expenses
@@ -121,6 +139,28 @@ export function buildTaxCsv(input: TaxInput, result: TaxResult): string {
   rows.push(['สรุปภาษี', 'ภาษีที่ต้องชำระจริง', result.taxPayable, result.method2Applies ? 'ใช้วิธีที่ 2' : 'ใช้วิธีที่ 1']);
   rows.push(['สรุปภาษี', 'อัตราภาษีเฉลี่ย (Effective Rate)', `${(result.effectiveRate * 100).toFixed(2)}%`, '']);
   rows.push(['สรุปภาษี', 'ภาษีหัก ณ ที่จ่ายแล้ว (50 ทวิ)', result.withholdingTax, '']);
+  if (result.pnd94TaxPaid > 0) {
+    rows.push(['เครดิตภาษี', 'ภาษีครึ่งปีที่ชำระแล้ว (ภ.ง.ด.94)', result.pnd94TaxPaid, 'หักจากภาษีที่ต้องชำระ']);
+  }
+  if (result.dividendTaxCredit > 0) {
+    rows.push([
+      'เครดิตภาษี',
+      'เครดิตภาษีเงินปันผลไทย (มาตรา 47 ทวิ)',
+      result.dividendTaxCredit,
+      `อัตราภาษีนิติบุคคล ${formatRate(result.thaiDividendCorporateRate)}`,
+    ]);
+  }
+  if (result.foreignTaxCredit > 0) {
+    rows.push([
+      'เครดิตภาษี',
+      'เครดิตภาษีต่างประเทศ (ตาม DTA)',
+      result.foreignTaxCredit,
+      `ภาษีไทยส่วนเงินได้ต่างประเทศไม่เกิน ${Math.round(result.thaiTaxAttributableToForeignIncome).toLocaleString('th-TH')} บาท`,
+    ]);
+  }
+  if (result.pnd94TaxPaid > 0 || result.dividendTaxCredit > 0 || result.foreignTaxCredit > 0) {
+    rows.push(['เครดิตภาษี', 'รวมภาษีหัก ณ ที่จ่ายและเครดิตภาษีทั้งหมด', result.totalTaxCredits, '']);
+  }
   rows.push([
     'สรุปภาษี',
     result.balanceStatus === 'refund'
@@ -133,6 +173,34 @@ export function buildTaxCsv(input: TaxInput, result: TaxResult): string {
   ]);
   rows.push(['สรุปภาษี', 'รายได้สุทธิหลังหักภาษีต่อปี', result.netIncomeAfterTax, '']);
   rows.push(['สรุปภาษี', 'รายได้สุทธิหลังหักภาษีต่อเดือน (เฉลี่ย)', result.monthlyNetAfterTax, '']);
+
+  if (result.jointComparison) {
+    const jc = result.jointComparison;
+    const activeOption =
+      jc.activeMode === 'joint_all'
+        ? jc.jointAll
+        : jc.activeMode === 'joint_non_40_1'
+          ? jc.jointNon40_1
+          : jc.separate;
+    rows.push([
+      'คู่สมรส',
+      'วิธียื่นแบบคู่สมรสที่เลือก',
+      activeOption.totalTax,
+      activeOption.label,
+    ]);
+    for (const opt of [jc.separate, jc.jointAll, jc.jointNon40_1]) {
+      const notes = [
+        `ผู้มีเงินได้ ${Math.round(opt.taxpayerTax).toLocaleString('th-TH')} + คู่สมรส ${Math.round(opt.spouseTax).toLocaleString('th-TH')}`,
+      ];
+      if (opt.savingsVsSeparate > 0) {
+        notes.push(`ประหยัดกว่าแยกยื่น ${Math.round(opt.savingsVsSeparate).toLocaleString('th-TH')} บาท`);
+      } else if (opt.savingsVsSeparate < 0) {
+        notes.push(`สูงกว่าแยกยื่น ${Math.round(Math.abs(opt.savingsVsSeparate)).toLocaleString('th-TH')} บาท`);
+      }
+      if (opt.recommended) notes.push('แนะนำ');
+      rows.push(['เปรียบเทียบคู่สมรส', opt.label, opt.totalTax, notes.join(' | ')]);
+    }
+  }
 
   return `\uFEFF${rows.map(toCsvLine).join('\r\n')}\r\n`;
 }

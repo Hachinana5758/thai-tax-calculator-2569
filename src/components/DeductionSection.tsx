@@ -14,7 +14,7 @@ import { TAX_CAPS_2569 } from '../constants/taxRules2569';
 import type { DeductionInput, TaxInput, TaxResult } from '../types/tax';
 import { CurrencyInput } from './CurrencyInput';
 import { formatThb, safeNonNegativeInt } from '../utils/format';
-import { suggestSsoAnnual } from '../utils/taxEngine';
+import { calculateEsgxAnnualFromLtf, suggestSsoAnnualByMonths } from '../utils/taxEngine';
 
 interface DeductionSectionProps {
   input: TaxInput;
@@ -141,9 +141,13 @@ export function DeductionSection({ input, result, onChange }: DeductionSectionPr
     }));
   };
 
-  const suggestedSso = suggestSsoAnnual(
-    input.incomeMode === 'monthly' ? input.monthlySalary : input.annual40_1 / 12,
-  );
+  const ssoMonthsWorked = input.ssoMonthsWorked ?? 12;
+  const monthlySalaryForSso =
+    input.incomeMode === 'monthly' ? input.monthlySalary : input.annual40_1 / 12;
+  const suggestedSso = suggestSsoAnnualByMonths(monthlySalaryForSso, ssoMonthsWorked);
+
+  const ltfSwitched2568 = input.ltfSwitched2568 ?? 0;
+  const suggestedEsgxFromLtf = calculateEsgxAnnualFromLtf(ltfSwitched2568);
 
   const capByCategory = (cat: string) => result.capProgress.filter((c) => c.category === cat);
 
@@ -365,15 +369,34 @@ export function DeductionSection({ input, result, onChange }: DeductionSectionPr
                 helper="ปี 2569 เพดานค่าจ้าง ม.33 ปรับเป็น 17,500 บาท/ด. (875 บาท/ด. หรือ 10,500 บาท/ปี) • ม.39 สูงสุด 5,184 บาท"
                 onValueChange={(val) => setField('sso', val)}
                 actionButton={
-                  <button
-                    type="button"
-                    onClick={() => setField('sso', suggestedSso)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-brand-border bg-brand-soft px-3 py-2 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    <span className="hidden sm:inline">คำนวณจากเงินเดือน</span>
-                    <span className="sm:hidden">อัตโนมัติ</span>
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <select
+                      id="ded-sso-months"
+                      aria-label="จำนวนเดือนที่ทำงานในปี 2569"
+                      value={ssoMonthsWorked}
+                      onChange={(e) => {
+                        const months = Math.min(12, Math.max(1, Number(e.target.value) || 12));
+                        onChange((prev) => ({ ...prev, ssoMonthsWorked: months }));
+                      }}
+                      className="rounded-xl border border-border-subtle bg-white px-2 py-2.5 text-sm font-semibold text-ink tabular-nums transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                    >
+                      {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                        <option key={m} value={m}>
+                          {m} ด.
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setField('sso', suggestedSso)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-brand-border bg-brand-soft px-3 py-2.5 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white"
+                      title={`คำนวณประกันสังคม ${ssoMonthsWorked} เดือน = ${formatThb(suggestedSso)}`}
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      <span className="hidden sm:inline">คำนวณจากเงินเดือน</span>
+                      <span className="sm:hidden">อัตโนมัติ</span>
+                    </button>
+                  </div>
                 }
               />
 
@@ -553,6 +576,30 @@ export function DeductionSection({ input, result, onChange }: DeductionSectionPr
                   maxHint="สูงสุด 50,000 บาท/ปี"
                   helper="เฉพาะหน่วยลงทุน LTF ที่สับเปลี่ยนไว้ในปี 2568 เท่านั้น (ทยอยลดหย่อนปี 2569–2572)"
                   onValueChange={(val) => setField('thaiEsgxSwitch', val)}
+                />
+              </div>
+
+              <div className="rounded-xl border border-emerald-border bg-emerald-soft/40 p-3.5">
+                <MoneyField
+                  id="ded-ltf-switched-2568"
+                  label="ตัวช่วยคำนวณ: ยอดสับเปลี่ยน LTF ในปี 2568"
+                  value={ltfSwitched2568}
+                  maxHint={`สิทธิ์ปี 2569 = ${formatThb(suggestedEsgxFromLtf)}`}
+                  helper="สูตร: min(50,000, max(0, ยอดสับเปลี่ยน - 300,000) / 4) สำหรับทยอยลดหย่อนปี 2569–2572"
+                  onValueChange={(val) =>
+                    onChange((prev) => ({ ...prev, ltfSwitched2568: val }))
+                  }
+                  actionButton={
+                    <button
+                      type="button"
+                      onClick={() => setField('thaiEsgxSwitch', suggestedEsgxFromLtf)}
+                      disabled={suggestedEsgxFromLtf <= 0}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-emerald-border bg-white px-3 py-2.5 text-sm font-semibold text-emerald-dark transition hover:bg-emerald-brand hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      <span>ใช้ค่านี้</span>
+                    </button>
+                  }
                 />
               </div>
 
