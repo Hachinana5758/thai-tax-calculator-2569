@@ -2,6 +2,7 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  ExternalLink,
   FileText,
   Leaf,
   Scale,
@@ -108,7 +109,7 @@ export function TaxGuide() {
             <p className="mt-2 text-[15px] text-ink-secondary leading-relaxed">
               ตั้งแต่ <strong className="text-ink">1 มกราคม 2569</strong> การบริจาคให้วัด มูลนิธิ
               สถานศึกษา และโรงพยาบาลรัฐ ต้องผ่านระบบ <strong className="text-ink">e-Donation</strong>{' '}
-              เท่านั้น (การศึกษา/กีฬา/รพ.รัฐ 2 เท่า, ทั่วไป 1 เท่า รวมไม่เกิน 10% หลังหักลดหย่อนอื่น)
+              เท่านั้น (แยกเพดานตามลำดับ: 2 เท่าไม่เกิน 10% ของเงินได้ก่อนบริจาค จากนั้นทั่วไปไม่เกิน 10% ของเงินได้ที่เหลือ)
               รวมถึงการบริจาคพรรคการเมืองสูงสุด 10,000 บาท
             </p>
           </article>
@@ -176,6 +177,133 @@ export function TaxGuide() {
           </p>
         </section>
       </div>
+
+      {/* Expandable Formula Verification & Calculation Scope (12 items) */}
+      <section className="fintech-card overflow-hidden p-5 sm:p-6" aria-labelledby="formula-audit-heading">
+        <div className="mb-4">
+          <h3 id="formula-audit-heading" className="text-xl font-bold text-ink">
+            ผลตรวจสูตรและขอบเขตการคำนวณ • 27 ธ.ค. 2569
+          </h3>
+          <p className="mt-1 text-sm text-ink-secondary">
+            ใช้ประมาณการสำหรับบุคคลธรรมดา ตรวจประกาศและแบบปี 2569 ก่อนยื่นจริง โดยเฉพาะรายการที่อ้างอิงแบบปี 2568
+          </p>
+        </div>
+
+        <div className="divide-y divide-border-subtle border-y border-border-subtle">
+          {FORMULA_AUDIT_ITEMS.map((item) => (
+            <details
+              key={item.title}
+              className="group py-3.5"
+              open={item.defaultOpen}
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-2.5 text-[15px] font-bold text-ink transition hover:text-brand">
+                <span
+                  aria-hidden="true"
+                  className="inline-block text-xs text-ink-secondary transition-transform group-open:rotate-90"
+                >
+                  ▶
+                </span>
+                <span>{item.title}</span>
+              </summary>
+              <div className="mt-2 pl-5 text-sm leading-relaxed text-ink-secondary">
+                <p>{item.detail}</p>
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 font-semibold text-brand underline decoration-brand/40 underline-offset-4 transition hover:text-brand-hover"
+                >
+                  <span>เปิดเอกสารอ้างอิง</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
+
+const FORMULA_AUDIT_ITEMS: {
+  title: string;
+  detail: string;
+  url: string;
+  defaultOpen?: boolean;
+}[] = [
+  {
+    title: 'รายได้ 40(1)–(2)',
+    detail:
+      'เงินเดือน โบนัส 40(1) และค่าจ้าง/ค่านายหน้า 40(2) รวมกันหักค่าใช้จ่ายเหมาได้ 50% แต่รวมกันทุกแหล่งไม่เกิน 100,000 บาท',
+    url: 'https://www.rd.go.th/2375.html',
+  },
+  {
+    title: 'สิทธิ 40(3)',
+    detail:
+      'ค่าลิขสิทธิ์ กู๊ดวิลล์ และสิทธิอย่างอื่น หักค่าใช้จ่ายเหมา 50% รวมทุกแหล่ง 40(3) ไม่เกิน 100,000 บาท แยกจากเพดาน 40(1)–(2) หรือเลือกหักตามจริงได้ (เงินรายปีจากพินัยกรรม/คำพิพากษาหักไม่ได้)',
+    url: 'https://www.rd.go.th/2375.html',
+  },
+  {
+    title: 'รายได้ 40(4)–(8)',
+    detail:
+      '40(4) หักค่าใช้จ่ายไม่ได้, 40(5) ค่าเช่าหักเหมา 10%–30% ตามทรัพย์สิน, 40(6) วิชาชีพอิสระ 60% (การแพทย์/ประณีตศิลปกรรม) หรือ 30% (อื่น ๆ), 40(7) เหมา 60%, และ 40(8) ตั้งค่าเริ่มต้นเป็นหักตามจริงเพื่อลดความเสี่ยงจากการเลือกเหมา 60% โดยไม่มีสิทธิ',
+    url: 'https://www.rd.go.th/fileadmin/user_upload/callcenter/Q_A___Easy_Tax/Taxdeduct69.pdf',
+  },
+  {
+    title: 'ภาษีสองวิธี',
+    detail:
+      'หากมีเงินได้นอกจาก 40(1) ตั้งแต่ 120,000 บาทขึ้นไป ระบบจะคำนวณวิธีที่ 2 (0.5% ของเงินได้นอกจาก 40(1)) หากผลมากกว่า 5,000 บาทและสูงกว่าวิธีที่ 1 จะใช้ยอดวิธีที่ 2 เป็นภาษีที่ต้องชำระ',
+    url: 'https://www.rd.go.th/59670.html',
+  },
+  {
+    title: 'ครอบครัว ประกัน บ้าน และเกษียณ',
+    detail:
+      'ส่วนตัว 60,000 บาท, คู่สมรสไม่มีรายได้ 60,000 บาท, บุตร 30,000/60,000 บาท, บิดามารดา 60+ คนละ 30,000 บาท (รายได้ไม่เกิน 30,000/ปี และไม่ซ้ำกับพี่น้อง), ประกันชีวิต+สุขภาพรวม ≤ 100,000 บาท (โยกบำนาญเติมส่วนว่างได้), และกลุ่มเกษียณรวมไม่เกิน 500,000 บาท',
+    url: 'https://www.rd.go.th/59670.html',
+  },
+  {
+    title: 'ประกันสังคม',
+    detail:
+      'ปี 2569 ผู้ประกันตนมาตรา 33 ปรับฐานค่าจ้างสูงสุดเป็น 17,500 บาท/เดือน (หัก 5% = 875 บาท/เดือน) รวมทั้งปีสูงสุด 10,500 บาท ควรกรอกตามยอดจ่ายจริงที่ปรากฏบนสลิปหรือใบ 50 ทวิ',
+    url: 'https://www.rd.go.th/272.html',
+  },
+  {
+    title: 'Thai ESG และ Thai ESGX',
+    detail:
+      'ซื้อใหม่ปี 2569 รวมกันไม่เกิน 30% ของเงินได้ สูงสุด 300,000 บาท (แยกจากกลุ่มเกษียณ 500,000 บาท) ส่วน Thai ESGX จากการสับเปลี่ยน LTF ปี 2568 คิดเฉพาะส่วนเกิน 300,000 บาท หารแบ่ง 4 ปี (ปี 2569–2572) สูงสุดปีละ 50,000 บาท',
+    url: 'https://publish.sec.or.th/fundfactsheet/M0065_2568.pdf',
+  },
+  {
+    title: 'โซลาร์',
+    detail:
+      'ค่าติดตั้ง Solar Rooftop ระบบ On-Grid ไม่เกิน 10 kWp บนที่อยู่อาศัย ลดหย่อนตามจริงสูงสุด 200,000 บาท ต้องเชื่อมต่อระบบไฟฟ้าสำเร็จ มีใบกำกับภาษีอิเล็กทรอนิกส์ (e-Tax Invoice) เต็มรูป และใช้สิทธิได้ 1 ระบบต่อคน (ตรวจสิทธิซ้ำซ้อนก่อนยื่น)',
+    url: 'https://www.rd.go.th/fileadmin/tax_pdf/pit/2569/Ins94_160669.pdf',
+  },
+  {
+    title: 'เครดิตปันผลไทย',
+    detail:
+      'เวอร์ชันนี้ยังไม่รวมสูตรเครดิตภาษีเงินปันผลมาตรา 47 ทวิ หากคุณเลือกนำเงินปันผลหุ้นไทยมารวมคำนวณภาษี ควรใช้ระบบ e-Filing ของกรมสรรพากรหรือไฟล์ TSD ประกอบเพื่อคำนวณเครดิตภาษีที่ถูกต้อง',
+    url: 'https://www.rd.go.th/59670.html',
+  },
+  {
+    title: 'เงินได้ต่างประเทศ',
+    detail:
+      'ตรวจการเป็นผู้มีถิ่นที่อยู่ในปีเกิดเงินได้ แยกเงินต้นออก และรวมเฉพาะส่วนที่นำเข้าในปีนี้ (เวอร์ชันนี้ยังไม่คำนวณกฎนำเงินได้ต่างประเทศเข้าไทยโดยอัตโนมัติ)',
+    url: 'https://www.rd.go.th/62336.html',
+    defaultOpen: true,
+  },
+  {
+    title: 'เครดิตต่างประเทศ',
+    detail:
+      'ภาษีที่ถูกหักหรือชำระไว้ในต่างประเทศ (เช่น ภาษีเงินปันผลหุ้นสหรัฐฯ) อาจนำมาใช้เป็นเครดิตภาษีได้ตามอนุสัญญาภาษีซ้อน (DTA) เวอร์ชันนี้ยังไม่รองรับการคำนวณเครดิตภาษีต่างประเทศอัตโนมัติ',
+    url: 'https://www.rd.go.th/755.html',
+  },
+  {
+    title: 'เงินบริจาค',
+    detail:
+      'แก้การรวมเพดานแล้ว ตัวอย่าง ฐาน 500,000 บาท บริจาคเข้าเกณฑ์สองเท่า 30,000 บาท หักได้ 50,000 บาท จากนั้นบริจาคทั่วไป 60,000 บาท หักได้อีก 45,000 บาท รวม 95,000 บาท (ตามลำดับ: 2 เท่า ≤ 10% ของเงินได้ก่อนบริจาค แล้วทั่วไป ≤ 10% ของส่วนที่เหลือ)',
+    url: 'https://www.rd.go.th/fileadmin/tax_pdf/pit/2568/Ins90_241268.pdf',
+    defaultOpen: true,
+  },
+];
+
