@@ -35,8 +35,10 @@ export default function App() {
   );
   const [activeTab, setActiveTab] = useState<AppTab>('calc');
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
 
   const result = useMemo(() => calculateThaiTax2569(input), [input]);
 
@@ -59,8 +61,32 @@ export default function App() {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
     };
   }, []);
+
+  const handleSaveLocal = () => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          version: STORAGE_VERSION,
+          updatedAt: new Date().toISOString(),
+          data: input,
+        }),
+      );
+      setJustSaved(true);
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+      saveTimerRef.current = window.setTimeout(() => setJustSaved(false), 1800);
+      showToast('บันทึกข้อมูลลงในเบราว์เซอร์เครื่องนี้แล้ว', 'success');
+    } catch {
+      showToast('ไม่สามารถบันทึกในเบราว์เซอร์ได้ (อาจปิดสิทธิ์ Storage อยู่)', 'error');
+    }
+  };
 
   const handleReset = () => {
     if (!confirmingReset) {
@@ -90,6 +116,8 @@ export default function App() {
           setConfirmingReset(false);
         }}
         formType={result.formType}
+        onSaveLocal={handleSaveLocal}
+        justSaved={justSaved}
         onReset={handleReset}
         confirmingReset={confirmingReset}
         onCancelReset={() => setConfirmingReset(false)}

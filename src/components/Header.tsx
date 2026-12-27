@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Calculator,
+  Check,
   FileDown,
   Lock,
   RotateCcw,
@@ -15,6 +16,8 @@ interface HeaderProps {
   activeTab: AppTab;
   onTabChange: (tab: AppTab) => void;
   formType: TaxFormType;
+  onSaveLocal: () => void;
+  justSaved: boolean;
   onReset: () => void;
   confirmingReset: boolean;
   onCancelReset: () => void;
@@ -31,6 +34,8 @@ export function Header({
   activeTab,
   onTabChange,
   formType,
+  onSaveLocal,
+  justSaved,
   onReset,
   confirmingReset,
   onCancelReset,
@@ -97,11 +102,29 @@ export function Header({
             </nav>
           </div>
 
-          {/* Right Local-Storage Privacy Pill */}
-          <div className="hidden shrink-0 items-center gap-1.5 text-sm font-medium text-ink-secondary lg:flex">
-            <Lock className="h-4 w-4 text-brand" />
-            <span>บันทึกในเครื่อง</span>
-          </div>
+          {/* Right Clickable Local-Storage Save Button */}
+          <button
+            type="button"
+            onClick={onSaveLocal}
+            title="ระบบบันทึกอัตโนมัติในเบราว์เซอร์ — คลิกเพื่อบันทึกทันที"
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-semibold transition ${
+              justSaved
+                ? 'border-emerald-border bg-emerald-soft text-emerald-dark'
+                : 'border-border-subtle bg-white text-ink-secondary hover:border-brand-border hover:bg-brand-soft hover:text-brand'
+            }`}
+          >
+            {justSaved ? (
+              <>
+                <Check className="h-4 w-4 text-emerald-brand" />
+                <span className="hidden sm:inline">บันทึกแล้ว</span>
+              </>
+            ) : (
+              <>
+                <Lock className="h-4 w-4 text-brand" />
+                <span className="hidden sm:inline">บันทึกในเครื่อง</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
