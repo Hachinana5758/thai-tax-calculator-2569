@@ -51,11 +51,13 @@ describe('Thai Tax Calculator 2569 App (UI & Interactive Flows)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'รายปี' }));
     const annualInput = screen.getByLabelText(/เงินได้ 40\(1\) เงินเดือน \+ โบนัสรวมทั้งปี/i) as HTMLInputElement;
-    expect(annualInput.value).toBe('840000');
+    expect(annualInput.value).toBe('840,000.00');
 
     fireEvent.click(screen.getByRole('button', { name: 'รายเดือน' }));
     const syncedMonthly = screen.getByLabelText(/เงินเดือนประจำ/i) as HTMLInputElement;
-    expect(syncedMonthly.value).toBe('70000');
+    const syncedBonus = screen.getByLabelText(/โบนัสทั้งปี/i) as HTMLInputElement;
+    expect(syncedMonthly.value).toBe('60,000.00');
+    expect(syncedBonus.value).toBe('120,000.00');
   });
 
   it('switches badge to ภ.ง.ด.90 and updates gross/tax when adding an extra income stream', () => {

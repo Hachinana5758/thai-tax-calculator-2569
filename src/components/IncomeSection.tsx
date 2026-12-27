@@ -22,7 +22,8 @@ import type {
   TaxInput,
   TaxResult,
 } from '../types/tax';
-import { formatThb, parseNumberInput } from '../utils/format';
+import { CurrencyInput } from './CurrencyInput';
+import { formatThb } from '../utils/format';
 
 interface IncomeSectionProps {
   input: TaxInput;
@@ -34,17 +35,28 @@ function makeStreamId(): string {
   return `stream-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 export function IncomeSection({ input, result, onChange }: IncomeSectionProps) {
   const handleModeSwitch = (nextMode: IncomeEntryMode) => {
     if (nextMode === input.incomeMode) return;
     onChange((prev) => {
       if (nextMode === 'annual') {
-        const syncedAnnual = Math.max(0, prev.monthlySalary) * 12 + Math.max(0, prev.bonus);
+        const syncedAnnual = round2(Math.max(0, prev.monthlySalary) * 12 + Math.max(0, prev.bonus));
         return { ...prev, incomeMode: 'annual', annual40_1: syncedAnnual };
       }
-      // Switch annual -> monthly (divide evenly by 12, bonus = 0)
-      const syncedMonthly = Math.round(Math.max(0, prev.annual40_1) / 12);
-      return { ...prev, incomeMode: 'monthly', monthlySalary: syncedMonthly, bonus: 0 };
+      // Switch annual -> monthly: preserve previous monthly/bonus if annual was unchanged
+      const prevCombined = round2(Math.max(0, prev.monthlySalary) * 12 + Math.max(0, prev.bonus));
+      const currentAnnual = round2(Math.max(0, prev.annual40_1));
+      if (Math.abs(currentAnnual - prevCombined) < 0.01) {
+        return { ...prev, incomeMode: 'monthly' };
+      }
+      // If annual was edited, divide evenly by 12 and put remainder in bonus
+      const syncedMonthly = Math.floor(currentAnnual / 12);
+      const remainderBonus = round2(currentAnnual - syncedMonthly * 12);
+      return { ...prev, incomeMode: 'monthly', monthlySalary: syncedMonthly, bonus: remainderBonus };
     });
   };
 
@@ -160,25 +172,21 @@ export function IncomeSection({ input, result, onChange }: IncomeSectionProps) {
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-medium text-ink-muted">
                   ฿
                 </span>
-                <input
+                <CurrencyInput
                   id="input-monthly-salary"
-                  type="number"
-                  min={0}
-                  step={1000}
-                  inputMode="numeric"
-                  value={input.monthlySalary || ''}
-                  placeholder="0"
-                  onChange={(e) =>
+                  value={input.monthlySalary}
+                  placeholder="0.00"
+                  onValueChange={(val) =>
                     onChange((prev) => ({
                       ...prev,
-                      monthlySalary: parseNumberInput(e.target.value),
+                      monthlySalary: val,
                     }))
                   }
                   className="w-full rounded-xl border border-border-subtle bg-white py-3 pl-9 pr-4 text-lg font-semibold text-ink tabular-nums transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
                 />
               </div>
               <p className="mt-1 text-sm text-ink-muted tabular-nums">
-                รวม 12 เดือน = {formatThb(input.monthlySalary * 12)}
+                รวม 12 เดือน = {formatThb(input.monthlySalary * 12, 2)}
               </p>
             </div>
 
@@ -193,25 +201,21 @@ export function IncomeSection({ input, result, onChange }: IncomeSectionProps) {
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-medium text-ink-muted">
                   ฿
                 </span>
-                <input
+                <CurrencyInput
                   id="input-bonus"
-                  type="number"
-                  min={0}
-                  step={5000}
-                  inputMode="numeric"
-                  value={input.bonus || ''}
-                  placeholder="0"
-                  onChange={(e) =>
+                  value={input.bonus}
+                  placeholder="0.00"
+                  onValueChange={(val) =>
                     onChange((prev) => ({
                       ...prev,
-                      bonus: parseNumberInput(e.target.value),
+                      bonus: val,
                     }))
                   }
                   className="w-full rounded-xl border border-border-subtle bg-white py-3 pl-9 pr-4 text-lg font-semibold text-ink tabular-nums transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
                 />
               </div>
               <p className="mt-1 text-sm text-ink-muted tabular-nums">
-                รวม 40(1) ทั้งปี = {formatThb(result.gross40_1)}
+                รวม 40(1) ทั้งปี = {formatThb(result.gross40_1, 2)}
               </p>
             </div>
           </>
@@ -227,25 +231,22 @@ export function IncomeSection({ input, result, onChange }: IncomeSectionProps) {
               <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-medium text-ink-muted">
                 ฿
               </span>
-              <input
+              <CurrencyInput
                 id="input-annual-40-1"
-                type="number"
-                min={0}
-                step={10000}
-                inputMode="numeric"
-                value={input.annual40_1 || ''}
-                placeholder="0"
-                onChange={(e) =>
+                value={input.annual40_1}
+                placeholder="0.00"
+                onValueChange={(val) =>
                   onChange((prev) => ({
                     ...prev,
-                    annual40_1: parseNumberInput(e.target.value),
+                    annual40_1: val,
                   }))
                 }
                 className="w-full rounded-xl border border-border-subtle bg-white py-3 pl-9 pr-4 text-lg font-semibold text-ink tabular-nums transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               />
             </div>
-            <p className="mt-1 text-sm text-ink-muted tabular-nums">
-              เฉลี่ยต่อเดือนประมาณ {formatThb(result.gross40_1 / 12)}
+            <p className="mt-1.5 text-sm text-ink-muted tabular-nums leading-relaxed">
+              กรอกยอดรวมตามใบ 50 ทวิ • ถ้าแก้ยอดรายปีแล้วสลับกลับ จะแบ่ง 12 เดือนและใส่เศษในโบนัส • เฉลี่ยต่อเดือนประมาณ{' '}
+              {formatThb(result.gross40_1 / 12, 2)}
             </p>
           </div>
         )}
@@ -388,17 +389,13 @@ export function IncomeSection({ input, result, onChange }: IncomeSectionProps) {
                       >
                         รายได้ต่อปี (บาท)
                       </label>
-                      <input
+                      <CurrencyInput
                         id={`stream-amount-${stream.id}`}
-                        type="number"
-                        min={0}
-                        step={5000}
-                        inputMode="numeric"
-                        value={stream.amount || ''}
-                        placeholder="0"
-                        onChange={(e) =>
+                        value={stream.amount}
+                        placeholder="0.00"
+                        onValueChange={(val) =>
                           handleUpdateStream(stream.id, {
-                            amount: parseNumberInput(e.target.value),
+                            amount: val,
                           })
                         }
                         className="w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-[15px] font-semibold text-ink tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
@@ -484,19 +481,16 @@ export function IncomeSection({ input, result, onChange }: IncomeSectionProps) {
                           ))}
                         </div>
                         {stream.expenseMode === 'actual' && (
-                          <input
-                            type="number"
-                            min={0}
-                            step={1000}
+                          <CurrencyInput
                             aria-label={`ค่าใช้จ่ายตามจริงรายการที่ ${index + 1}`}
-                            value={stream.actualExpense || ''}
+                            value={stream.actualExpense}
                             placeholder="ค่าใช้จ่ายจริง"
-                            onChange={(e) =>
+                            onValueChange={(val) =>
                               handleUpdateStream(stream.id, {
-                                actualExpense: parseNumberInput(e.target.value),
+                                actualExpense: val,
                               })
                             }
-                            className="w-36 rounded-lg border border-border-subtle bg-white px-3 py-1.5 text-sm font-semibold tabular-nums focus:border-brand focus:outline-none"
+                            className="w-40 rounded-lg border border-border-subtle bg-white px-3 py-1.5 text-sm font-semibold tabular-nums focus:border-brand focus:outline-none"
                           />
                         )}
                       </div>
@@ -542,18 +536,14 @@ export function IncomeSection({ input, result, onChange }: IncomeSectionProps) {
             <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-medium text-ink-muted">
               ฿
             </span>
-            <input
+            <CurrencyInput
               id="input-wht"
-              type="number"
-              min={0}
-              step={1000}
-              inputMode="numeric"
-              value={input.withholdingTax || ''}
-              placeholder="0"
-              onChange={(e) =>
+              value={input.withholdingTax}
+              placeholder="0.00"
+              onValueChange={(val) =>
                 onChange((prev) => ({
                   ...prev,
-                  withholdingTax: parseNumberInput(e.target.value),
+                  withholdingTax: val,
                 }))
               }
               className="w-full rounded-xl border border-emerald-border bg-white py-2.5 pl-9 pr-4 text-lg font-bold text-ink tabular-nums focus:border-emerald-brand focus:outline-none focus:ring-2 focus:ring-emerald-brand/20"

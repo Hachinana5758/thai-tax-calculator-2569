@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import { TAX_CAPS_2569 } from '../constants/taxRules2569';
 import type { DeductionInput, TaxInput, TaxResult } from '../types/tax';
-import { formatThb, parseNumberInput, safeNonNegativeInt } from '../utils/format';
+import { CurrencyInput } from './CurrencyInput';
+import { formatThb, safeNonNegativeInt } from '../utils/format';
 import { suggestSsoAnnual } from '../utils/taxEngine';
 
 interface DeductionSectionProps {
@@ -57,15 +58,11 @@ function MoneyField({
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-medium text-ink-muted">
             ฿
           </span>
-          <input
+          <CurrencyInput
             id={id}
-            type="number"
-            min={0}
-            step={1000}
-            inputMode="numeric"
-            value={value || ''}
-            placeholder="0"
-            onChange={(e) => onValueChange(parseNumberInput(e.target.value))}
+            value={value}
+            placeholder="0.00"
+            onValueChange={onValueChange}
             className="w-full rounded-xl border border-border-subtle bg-white py-2.5 pl-9 pr-3.5 text-base font-semibold text-ink tabular-nums transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
           />
         </div>
