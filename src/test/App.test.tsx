@@ -41,9 +41,13 @@ describe('Thai Tax Calculator 2569 App (UI & Interactive Flows)', () => {
   it('syncs income values cleanly when switching Monthly <-> Annual mode', () => {
     render(<App />);
 
-    // Default mid-career preset: 60,000/mo + 120,000 bonus = 840,000 annual
+    // Default blank form starts at 0
     const monthlyInput = screen.getByLabelText(/เงินเดือนประจำ/i) as HTMLInputElement;
-    expect(monthlyInput.value).toBe('60000');
+    expect(monthlyInput.value).toBe('');
+
+    fireEvent.change(monthlyInput, { target: { value: '60000' } });
+    const bonusInput = screen.getByLabelText(/โบนัสทั้งปี/i) as HTMLInputElement;
+    fireEvent.change(bonusInput, { target: { value: '120000' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'รายปี' }));
     const annualInput = screen.getByLabelText(/เงินได้ 40\(1\) เงินเดือน \+ โบนัสรวมทั้งปี/i) as HTMLInputElement;
@@ -63,7 +67,7 @@ describe('Thai Tax Calculator 2569 App (UI & Interactive Flows)', () => {
     fireEvent.click(screen.getByRole('button', { name: /เพิ่มรายได้เสริม/i }));
     const streamCard = screen.getByTestId('income-stream-card-0');
     const amountInput = within(streamCard).getByLabelText(/รายได้ต่อปี/i);
-    fireEvent.change(amountInput, { target: { value: '300000' } });
+    fireEvent.change(amountInput, { target: { value: '500000' } });
 
     expect(screen.getByTestId('header-form-badge')).toHaveTextContent('ภ.ง.ด.90');
     const updatedTaxText = screen.getByTestId('summary-tax-payable').textContent;
@@ -110,6 +114,9 @@ describe('Thai Tax Calculator 2569 App (UI & Interactive Flows)', () => {
   it('shows before/after savings in What-If Simulator and applies plan to calculator', () => {
     render(<App />);
 
+    const monthlyInput = screen.getByLabelText(/เงินเดือนประจำ/i) as HTMLInputElement;
+    fireEvent.change(monthlyInput, { target: { value: '60000' } });
+
     const initialTax = screen.getByTestId('summary-tax-payable').textContent;
 
     fireEvent.click(screen.getByRole('tab', { name: /จำลองแผน/i }));
@@ -135,7 +142,7 @@ describe('Thai Tax Calculator 2569 App (UI & Interactive Flows)', () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        version: 2,
+        version: 3,
         updatedAt: new Date().toISOString(),
         data: {
           incomeMode: 'annual',
@@ -231,7 +238,7 @@ describe('Thai Tax Calculator 2569 App (UI & Interactive Flows)', () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        version: 2,
+        version: 3,
         updatedAt: new Date().toISOString(),
         data: {
           incomeMode: 'annual',

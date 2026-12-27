@@ -9,7 +9,7 @@ import type {
 export const TAX_YEAR_BE = 2569;
 export const TAX_YEAR_CE = 2026;
 export const STORAGE_KEY = 'thai_tax_2569_v2';
-export const STORAGE_VERSION = 2;
+export const STORAGE_VERSION = 3;
 
 export const FILING_DEADLINES_2569 = {
   paperStart: '1 มกราคม 2570',
@@ -355,4 +355,4 @@ export const TAX_PRESETS_2569: readonly TaxPreset[] = [
   },
 ] as const;
 
-export const DEFAULT_TAX_INPUT: TaxInput = structuredClone(TAX_PRESETS_2569[1].input);
+export const DEFAULT_TAX_INPUT: TaxInput = createEmptyTaxInput();
