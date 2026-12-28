@@ -1,0 +1,31 @@
+{
+  "name": "EVE Tax | คำนวณภาษีเงินได้บุคคลธรรมดา ปีภาษี 2569",
+  "short_name": "EVE Tax",
+  "description": "เครื่องคำนวณภาษีเงินได้บุคคลธรรมดา ปีภาษี 2569 (ภ.ง.ด.91 / ภ.ง.ด.90) รองรับสิทธิ์ลดหย่อนใหม่ปี 2569 จำลองแผนภาษี และส่งออก PDF/CSV",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071B24",
+  "theme_color": "#071B24",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
