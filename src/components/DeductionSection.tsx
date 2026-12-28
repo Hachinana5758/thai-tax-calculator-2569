@@ -11,9 +11,9 @@ import {
   Users,
 } from 'lucide-react';
 import { TAX_CAPS_2569 } from '../constants/taxRules2569';
-import type { DeductionInput, TaxInput, TaxResult } from '../types/tax';
+import type { DeductionInput, SolarEligibility, TaxInput, TaxResult } from '../types/tax';
 import { CurrencyInput } from './CurrencyInput';
-import { formatThb, safeNonNegativeInt } from '../utils/format';
+import { formatThb, formatThbSmart, safeNonNegativeInt } from '../utils/format';
 import { calculateEsgxAnnualFromLtf, suggestSsoAnnualByMonths } from '../utils/taxEngine';
 
 interface DeductionSectionProps {
@@ -603,15 +603,88 @@ export function DeductionSection({ input, result, onChange }: DeductionSectionPr
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <MoneyField
-                  id="ded-solar"
-                  label="Solar Rooftop ปี 2569"
-                  value={d.solar}
-                  maxHint="สูงสุด 200,000 บาท"
-                  helper="ระบบ On-Grid ไม่เกิน 10 kWp ต้องมี e-Tax Invoice ตรงชื่อผู้ใช้ไฟฟ้า (ไม่ใช้ร่วมกับเงินอุดหนุน 75,000)"
-                  onValueChange={(val) => setField('solar', val)}
-                />
+              <div className="rounded-xl border border-border-subtle bg-surface-muted/35 p-4 space-y-3">
+                <div>
+                  <label
+                    htmlFor="ded-solar-eligibility"
+                    className="mb-1.5 block text-[15px] font-bold text-ink"
+                  >
+                    สิทธิ Solar Rooftop ปี 2569
+                  </label>
+                  <select
+                    id="ded-solar-eligibility"
+                    value={d.solarEligibility ?? 'eligible'}
+                    onChange={(e) =>
+                      setField('solarEligibility', e.target.value as SolarEligibility)
+                    }
+                    className="w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-[15px] font-semibold text-ink transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                  >
+                    <option value="eligible">
+                      เข้าเงื่อนไขลดหย่อนภาษี (ไม่รับเงินอุดหนุน)
+                    </option>
+                    <option value="subsidy">
+                      รับสิทธิเงินอุดหนุนโซลาร์ภาคประชาชน
+                    </option>
+                    <option value="ineligible">
+                      ยังไม่เข้าเงื่อนไข (ยังไม่เชื่อม On-Grid / ไม่มี e-Tax Invoice)
+                    </option>
+                  </select>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                    เลือกสถานะก่อนกรอกยอด ระบบนับสิทธิเฉพาะกรณีไม่รับเงินอุดหนุน มี e-Tax Invoice เต็มรูป และเชื่อมต่อ On-Grid สำเร็จในปี 2569 ตามเงื่อนไข ใช้สิทธิครั้งเดียว{' '}
+                    <a
+                      href="https://www.rd.go.th/fileadmin/tax_pdf/pit/2569/Ins94_160669.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-brand underline decoration-brand/50 underline-offset-2 hover:text-brand-hover"
+                    >
+                      ตรวจเงื่อนไขโครงการโซลาร์ภาคประชาชน
+                    </a>
+                  </p>
+                </div>
+
+                <div>
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
+                    <label htmlFor="ded-solar" className="text-[15px] font-semibold text-ink">
+                      ค่าติดตั้งที่เข้าเกณฑ์ Solar Rooftop
+                    </label>
+                    <span className="text-sm font-medium text-ink-muted tabular-nums">
+                      สูงสุด 200,000 บาท
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-medium text-ink-muted">
+                      ฿
+                    </span>
+                    <CurrencyInput
+                      id="ded-solar"
+                      value={d.solar}
+                      placeholder="0.00"
+                      onValueChange={(val) => setField('solar', val)}
+                      className={`w-full rounded-xl border border-border-subtle py-2.5 pl-9 pr-3.5 text-base font-semibold tabular-nums transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 ${
+                        (d.solarEligibility ?? 'eligible') === 'eligible'
+                          ? 'bg-white text-ink'
+                          : 'bg-surface-muted/80 text-ink-muted'
+                      }`}
+                    />
+                  </div>
+                  {(d.solarEligibility ?? 'eligible') === 'subsidy' && (
+                    <p className="mt-1 text-sm text-ink-secondary">
+                      ใช้เงินอุดหนุนโซลาร์ภาคประชาชน — ไม่ใช้สิทธิยกเว้นภาษีซ้ำ
+                    </p>
+                  )}
+                  {(d.solarEligibility ?? 'eligible') === 'ineligible' && (
+                    <p className="mt-1 text-sm text-ink-secondary">
+                      ยังไม่เข้าเงื่อนไข — ยังไม่นำยอดนี้มาหักลดหย่อนปีภาษี 2569
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-xl bg-surface-muted px-3.5 py-2.5 text-sm font-bold text-ink tabular-nums">
+                  ยอดที่นำมาหักจริง: {formatThbSmart(bd.solar)}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
                 <MoneyField
                   id="ded-home-interest"
                   label="ดอกเบี้ยกู้ยืมเพื่อที่อยู่อาศัย"

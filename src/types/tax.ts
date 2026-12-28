@@ -52,6 +52,7 @@ export interface DeductionInput {
 
   // Green & Home
   solar: number;
+  solarEligibility?: SolarEligibility;
   homeInterest: number;
 
   // Donations
@@ -59,6 +60,8 @@ export interface DeductionInput {
   donationEdu: number;
   donationGeneral: number;
 }
+
+export type SolarEligibility = 'eligible' | 'subsidy' | 'ineligible';
 
 export type SpouseFilingMode = 'separate' | 'joint_all' | 'joint_non_40_1';
 

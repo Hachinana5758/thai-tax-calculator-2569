@@ -58,6 +58,15 @@ export function formatThb(value: number, decimals = 0): string {
 }
 
 /**
+ * Format THB currency showing 2 decimals when value has non-zero satang, or whole baht otherwise.
+ */
+export function formatThbSmart(value: number): string {
+  const safe = Number.isFinite(value) ? value : 0;
+  const hasFraction = Math.abs(safe - Math.round(safe)) >= 0.005;
+  return formatThb(safe, hasFraction ? 2 : 0);
+}
+
+/**
  * Format numeric amount with Thai comma separators (no currency symbol).
  */
 export function formatNumber(value: number, decimals = 0): string {

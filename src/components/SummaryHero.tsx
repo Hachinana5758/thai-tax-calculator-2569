@@ -6,7 +6,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { TaxResult } from '../types/tax';
-import { formatPercent, formatRate, formatThb } from '../utils/format';
+import { formatPercent, formatRate, formatThb, formatThbSmart } from '../utils/format';
 
 interface SummaryHeroProps {
   result: TaxResult;
@@ -56,16 +56,16 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
             <div className="flex items-center justify-between gap-2">
               <p className="text-[15px] font-medium text-white/90">{heroTitle}</p>
               <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white/90 backdrop-blur-sm">
-                แบบ {result.formType}
+                ประมาณการ
               </span>
             </div>
 
             <p
               data-testid="summary-balance"
-              className={`mt-1.5 text-5xl font-extrabold tracking-tight tabular-nums leading-none ${heroAmountColor}`}
+              className={`mt-1.5 text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums leading-none ${heroAmountColor}`}
             >
               {isRefund ? '+' : ''}
-              {formatThb(Math.abs(result.balance))}
+              {formatThbSmart(Math.abs(result.balance))}
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/15 pt-4 text-sm">
@@ -87,6 +87,13 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
 
         {/* Crisp White Breakdown Body */}
         <div className="p-6">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-base font-bold text-ink">สรุปการคำนวณ</h3>
+            <span className="rounded-full border border-emerald-border bg-emerald-soft px-2.5 py-0.5 text-xs font-bold text-emerald-dark">
+              {result.formType}
+            </span>
+          </div>
+
           {/* Primary Tax & WHT Rows */}
           <dl className="space-y-2.5 text-[15px]">
             <div className="flex items-center justify-between">
@@ -95,13 +102,13 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
                 data-testid="summary-tax-payable"
                 className="font-bold text-ink tabular-nums"
               >
-                {formatThb(result.taxPayable)}
+                {formatThbSmart(result.taxPayable)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-ink-secondary">หัก ณ ที่จ่ายแล้ว (50 ทวิ)</dt>
               <dd className="font-semibold text-ink tabular-nums">
-                {formatThb(result.withholdingTax)}
+                {formatThbSmart(result.withholdingTax)}
               </dd>
             </div>
             {result.pnd94TaxPaid > 0 && (
@@ -111,7 +118,7 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
                   data-testid="summary-pnd94-credit"
                   className="font-semibold text-emerald-dark tabular-nums"
                 >
-                  -{formatThb(result.pnd94TaxPaid)}
+                  -{formatThbSmart(result.pnd94TaxPaid)}
                 </dd>
               </div>
             )}
@@ -122,7 +129,7 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
                   data-testid="summary-dividend-credit"
                   className="font-semibold text-emerald-dark tabular-nums"
                 >
-                  -{formatThb(result.dividendTaxCredit)}
+                  -{formatThbSmart(result.dividendTaxCredit)}
                 </dd>
               </div>
             )}
@@ -133,7 +140,7 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
                   data-testid="summary-foreign-credit"
                   className="font-semibold text-emerald-dark tabular-nums"
                 >
-                  -{formatThb(result.foreignTaxCredit)}
+                  -{formatThbSmart(result.foreignTaxCredit)}
                 </dd>
               </div>
             )}
@@ -144,25 +151,25 @@ export function SummaryHero({ result, onGoToWhatIf, onGoToExport }: SummaryHeroP
             <div className="flex items-center justify-between">
               <dt className="text-ink-secondary">รายได้ทั้งปี</dt>
               <dd className="font-semibold text-ink tabular-nums">
-                {formatThb(result.totalGross)}
+                {formatThbSmart(result.totalGross)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-ink-secondary">ค่าใช้จ่าย</dt>
               <dd className="font-semibold text-ink tabular-nums">
-                -{formatThb(result.totalExpense)}
+                -{formatThbSmart(result.totalExpense)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-ink-secondary">ค่าลดหย่อน</dt>
               <dd className="font-semibold text-ink tabular-nums">
-                -{formatThb(result.deductions.totalDeductions)}
+                -{formatThbSmart(result.deductions.totalDeductions)}
               </dd>
             </div>
             <div className="flex items-center justify-between border-t border-border-subtle pt-3">
               <dt className="text-base font-bold text-ink">เงินได้สุทธิ</dt>
-              <dd className="text-xl font-extrabold text-ink tabular-nums">
-                {formatThb(result.netIncome)}
+              <dd className="text-xl font-extrabold text-brand tabular-nums">
+                {formatThbSmart(result.netIncome)}
               </dd>
             </div>
           </dl>

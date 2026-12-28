@@ -54,6 +54,11 @@ export function normalizeTaxInput(raw: Partial<TaxInput> | null | undefined): Ta
     deductions: {
       ...base.deductions,
       ...(raw.deductions ?? {}),
+      solarEligibility:
+        raw.deductions?.solarEligibility === 'subsidy' ||
+        raw.deductions?.solarEligibility === 'ineligible'
+          ? raw.deductions.solarEligibility
+          : 'eligible',
     },
     pnd94TaxPaid: safeNonNegative(raw.pnd94TaxPaid),
     thaiDividendGross: safeNonNegative(raw.thaiDividendGross),
@@ -467,7 +472,11 @@ export function calculateThaiTax2569(rawInput: TaxInput): TaxResult {
   const esgTotal = thaiEsgNewUsed + thaiEsgxSwitchUsed;
 
   // Green & Home
-  const solar = Math.min(TAX_CAPS_2569.solarMax, safeNonNegative(d.solar));
+  const solarEligibility = d.solarEligibility ?? 'eligible';
+  const solar =
+    solarEligibility === 'eligible'
+      ? Math.min(TAX_CAPS_2569.solarMax, safeNonNegative(d.solar))
+      : 0;
   const homeInterest = Math.min(TAX_CAPS_2569.homeInterestMax, safeNonNegative(d.homeInterest));
 
   // Political Party donation (deducted BEFORE e-Donation 10% base, outside the 10% cap)
@@ -917,17 +926,19 @@ export function getTaxSavingOpportunities(
   );
 
   // 4. Solar Rooftop 2569
-  const solarRoom = Math.max(0, TAX_CAPS_2569.solarMax - d.solar);
-  evalOpportunity(
-    'opp-solar',
-    'โซลาร์รูฟท็อป (สิทธิ์ใหม่ปี 2569)',
-    'On-Grid ≤ 10 kWp ต้องมี e-Tax Invoice และได้รับอนุมัติเชื่อมต่อปี 2569',
-    'green',
-    solarRoom,
-    { solar: solarRoom },
-    1,
-    'medium',
-  );
+  if ((input.deductions.solarEligibility ?? 'eligible') === 'eligible') {
+    const solarRoom = Math.max(0, TAX_CAPS_2569.solarMax - d.solar);
+    evalOpportunity(
+      'opp-solar',
+      'โซลาร์รูฟท็อป (สิทธิ์ใหม่ปี 2569)',
+      'On-Grid ≤ 10 kWp ต้องมี e-Tax Invoice และได้รับอนุมัติเชื่อมต่อปี 2569',
+      'green',
+      solarRoom,
+      { solar: solarRoom },
+      1,
+      'medium',
+    );
+  }
 
   // 5. e-Donation 2x (Education / Sport / Public Hospital)
   const donRemainingWeighted = Math.max(0, d.donationCap - d.donationUsed);
